@@ -16,6 +16,7 @@ import (
 
 	"matinee/internal/config"
 	"matinee/internal/database"
+	"matinee/internal/seed"
 )
 
 const (
@@ -41,7 +42,8 @@ func main() {
 }
 
 // run wires the server together and blocks until it has stopped:
-// settings, database, routes, serve, graceful shutdown.
+// settings, database (connect, check the time zone, migrate, seed), routes,
+// serve, graceful shutdown.
 func run() error {
 	settings, err := config.Load()
 	if err != nil {
@@ -75,6 +77,16 @@ func run() error {
 	err = database.Migrate(ctx, pool)
 	if err != nil {
 		return fmt.Errorf("migrate database: %w", err)
+	}
+
+	// The demo data comes after the migrations, because it needs the tables.
+	if settings.SeedDemoData {
+		err = seed.Seed(ctx, pool, settings.AppTimezone)
+		if err != nil {
+			return fmt.Errorf("seed demo data: %w", err)
+		}
+	} else {
+		slog.Info("seed skipped: SEED_DEMO_DATA is switched off")
 	}
 
 	mux := http.NewServeMux()
