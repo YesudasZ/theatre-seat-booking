@@ -48,11 +48,6 @@ func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 		// the URL contains the password.
 		slog.Warn("database is not answering yet", "attempt", attempt, "error", err)
 
-		// That was the last attempt, so there is nothing left to wait for.
-		if attempt == maxConnectAttempts {
-			break
-		}
-
 		// Wait before the next attempt, but stop at once when ctx is cancelled
 		// (the process was asked to quit). Whichever happens first wins.
 		select {
