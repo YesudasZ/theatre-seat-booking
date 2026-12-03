@@ -20,8 +20,10 @@ import (
 
 const (
 	// How long requests that are already running may take to finish once the
-	// server was asked to stop.
-	shutdownTimeout = 10 * time.Second
+	// server was asked to stop. It is shorter than the 10 seconds Docker waits
+	// after SIGTERM before it kills the container, so the server can still log
+	// the problem and exit by itself when a request does not finish in time.
+	shutdownTimeout = 8 * time.Second
 	// How long the health check waits for the database. Without a limit, one
 	// health request could hang for as long as the database stays silent.
 	healthPingTimeout = 2 * time.Second
