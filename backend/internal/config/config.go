@@ -1,0 +1,93 @@
+// Package config reads the settings of the API from environment variables.
+package config
+
+import (
+	"fmt"
+	"os"
+	"strconv"
+)
+
+// Config holds every setting of the API. Each one has a default, so the server
+// also starts when no environment variable is set at all.
+type Config struct {
+	// DatabaseURL contains the database password, so it must never be logged.
+	DatabaseURL        string
+	HTTPPort           string
+	HoldSeconds        int
+	MaxSeatsPerBooking int
+	// AppTimezone stays plain text on purpose: it is only handed to PostgreSQL
+	// as a query parameter, and PostgreSQL does the time zone work. The Go code
+	// therefore needs no time zone data of its own.
+	AppTimezone  string
+	SeedDemoData bool
+}
+
+// Load reads the settings from the environment. A variable that is unset or
+// empty gets its default. A value that cannot be used is an error, so a typing
+// mistake stops the server at start-up instead of being ignored silently.
+func Load() (Config, error) {
+	holdSeconds, err := positiveIntFromEnv("HOLD_SECONDS", 300)
+	if err != nil {
+		return Config{}, err
+	}
+	maxSeatsPerBooking, err := positiveIntFromEnv("MAX_SEATS_PER_BOOKING", 10)
+	if err != nil {
+		return Config{}, err
+	}
+	seedDemoData, err := boolFromEnv("SEED_DEMO_DATA", true)
+	if err != nil {
+		return Config{}, err
+	}
+
+	settings := Config{
+		DatabaseURL:        stringFromEnv("DATABASE_URL", "postgres://matinee:matinee@localhost:5432/matinee?sslmode=disable"),
+		HTTPPort:           stringFromEnv("HTTP_PORT", "8080"),
+		HoldSeconds:        holdSeconds,
+		MaxSeatsPerBooking: maxSeatsPerBooking,
+		AppTimezone:        stringFromEnv("APP_TIMEZONE", "Asia/Kolkata"),
+		SeedDemoData:       seedDemoData,
+	}
+	return settings, nil
+}
+
+// stringFromEnv returns the environment variable called name, or defaultValue
+// when that variable is unset or empty.
+func stringFromEnv(name string, defaultValue string) string {
+	value := os.Getenv(name)
+	if value == "" {
+		return defaultValue
+	}
+	return value
+}
+
+// positiveIntFromEnv reads a whole number greater than 0.
+func positiveIntFromEnv(name string, defaultValue int) (int, error) {
+	value := os.Getenv(name)
+	if value == "" {
+		return defaultValue, nil
+	}
+	number, err := strconv.Atoi(value)
+	if err != nil {
+		// The strconv error is left out on purpose: it only repeats the value
+		// in a form that is harder to read.
+		return 0, fmt.Errorf("%s: %q is not a whole number", name, value)
+	}
+	if number <= 0 {
+		return 0, fmt.Errorf("%s: %q must be greater than 0", name, value)
+	}
+	return number, nil
+}
+
+// boolFromEnv reads a switch. It accepts what strconv.ParseBool accepts:
+// 1, t, true, 0, f, false, and the same words with capital letters.
+func boolFromEnv(name string, defaultValue bool) (bool, error) {
+	value := os.Getenv(name)
+	if value == "" {
+		return defaultValue, nil
+	}
+	enabled, err := strconv.ParseBool(value)
+	if err != nil {
+		return false, fmt.Errorf("%s: %q is not true or false", name, value)
+	}
+	return enabled, nil
+}
