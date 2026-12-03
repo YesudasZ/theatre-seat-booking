@@ -63,6 +63,13 @@ func run() error {
 	// finish, so they keep their database connections until the end.
 	defer pool.Close()
 
+	// The API creates its own tables when it starts, so "docker compose up"
+	// needs no separate step for the database schema.
+	err = database.Migrate(ctx, pool)
+	if err != nil {
+		return fmt.Errorf("migrate database: %w", err)
+	}
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", healthHandler(pool))
 
