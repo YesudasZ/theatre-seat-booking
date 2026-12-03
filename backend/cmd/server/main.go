@@ -92,6 +92,10 @@ func run() error {
 		// A stop signal arrived: go on to the graceful shutdown below.
 	}
 
+	// Stop catching the signals now. From here on a second Ctrl+C ends the
+	// process at once instead of being ignored while Shutdown waits.
+	stop()
+
 	// Shutdown stops accepting new requests and waits for the running ones.
 	// It needs a fresh context: ctx is already cancelled and would end the
 	// wait immediately. The timeout keeps one stuck request from blocking the
