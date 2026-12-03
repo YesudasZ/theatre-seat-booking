@@ -1,1 +1,53 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* light surfaces */
+  --color-paper: #F7F4EE;          /* page background */
+  --color-surface: #FFFFFF;        /* cards */
+  --color-ink: #17161C;            /* text */
+  --color-ink-soft: #55535F;       /* secondary text */
+  --color-line: #E4DFD5;           /* borders */
+  --color-accent: #0E7C6B;         /* primary buttons, links */
+  --color-accent-strong: #0A5F52;  /* hover */
+  --color-accent-soft: #DDF3EE;    /* tints */
+  --color-warn: #B45309;
+  --color-warn-soft: #FEF3C7;
+  --color-danger: #B42318;
+  --color-danger-soft: #FEE4E2;
+
+  /* the hall (seat map panel) */
+  --color-hall: #15161D;
+  --color-hall-raised: #1E2029;
+  --color-seat-line: #7C8497;         /* available: outline */
+  --color-seat-text: #C8CDD9;
+  --color-seat-booked: #2B2E3A;       /* booked: fill */
+  --color-seat-booked-mark: #596072;  /* booked: the × */
+  --color-seat-held: #F5A524;         /* held: dashed outline + stripes */
+  --color-seat-selected: #2DD4BF;     /* yours: solid */
+  --color-seat-selected-ink: #06281F;
+}
+
+/* Tailwind's own base styles already give <html> the --font-sans family above. */
+@layer base {
+  html {
+    /* Keeps the page from shifting sideways when a longer page brings in a scrollbar. */
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-size: 0.9375rem;
+    line-height: 1.5rem;
+  }
+
+  /* One focus ring for every link, button and field, so keyboard users always see where they are. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
