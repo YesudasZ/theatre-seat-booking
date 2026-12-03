@@ -17,6 +17,7 @@ RUN CGO_ENABLED=0 go build -o /out/server ./cmd/server
 FROM alpine:3.24
 
 # Run as an ordinary user, so a bug in the server cannot act as root inside the container.
+# -D: do not assign a password. The user only runs the server and never logs in.
 RUN adduser -D matinee
 USER matinee
 
