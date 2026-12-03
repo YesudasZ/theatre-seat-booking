@@ -68,12 +68,12 @@ func positiveIntFromEnv(name string, defaultValue int) (int, error) {
 	}
 	number, err := strconv.Atoi(value)
 	if err != nil {
-		// The strconv error is left out on purpose: it only repeats the value
-		// in a form that is harder to read.
-		return 0, fmt.Errorf("%s: %q is not a whole number", name, value)
+		// The wrapped strconv error quotes the value and says what is wrong
+		// with it: "invalid syntax" or "value out of range".
+		return 0, fmt.Errorf("%s must be a whole number: %w", name, err)
 	}
 	if number <= 0 {
-		return 0, fmt.Errorf("%s: %q must be greater than 0", name, value)
+		return 0, fmt.Errorf("%s must be greater than 0, but it is %d", name, number)
 	}
 	return number, nil
 }
@@ -87,7 +87,7 @@ func boolFromEnv(name string, defaultValue bool) (bool, error) {
 	}
 	enabled, err := strconv.ParseBool(value)
 	if err != nil {
-		return false, fmt.Errorf("%s: %q is not true or false", name, value)
+		return false, fmt.Errorf("%s must be true or false: %w", name, err)
 	}
 	return enabled, nil
 }
