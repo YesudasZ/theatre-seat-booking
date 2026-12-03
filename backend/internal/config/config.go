@@ -7,8 +7,9 @@ import (
 	"strconv"
 )
 
-// Config holds every setting of the API. Each one has a default, so the server
-// also starts when no environment variable is set at all.
+// Config holds every setting of the API. Each one has a default, so no
+// variable is required. The default DatabaseURL expects PostgreSQL on
+// localhost:5432; Docker Compose always sets its own URL.
 type Config struct {
 	// DatabaseURL contains the database password, so it must never be logged.
 	DatabaseURL        string
@@ -23,8 +24,10 @@ type Config struct {
 }
 
 // Load reads the settings from the environment. A variable that is unset or
-// empty gets its default. A value that cannot be used is an error, so a typing
-// mistake stops the server at start-up instead of being ignored silently.
+// empty gets its default. A number or switch that cannot be read is an error,
+// so that typing mistake stops the server at start-up. The three text settings
+// are not checked here: a wrong value shows up where it is used (pgx for the
+// URL, the HTTP server for the port, PostgreSQL for the time zone).
 func Load() (Config, error) {
 	holdSeconds, err := positiveIntFromEnv("HOLD_SECONDS", 300)
 	if err != nil {
