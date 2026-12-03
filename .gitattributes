@@ -1,0 +1,3 @@
+# Keep LF line endings on every operating system. These files are copied into Linux
+# containers, where Windows (CRLF) line endings break configuration files.
+* text=auto eol=lf

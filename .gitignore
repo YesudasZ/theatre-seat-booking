@@ -1,0 +1,11 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+
+# Local settings. Copy .env.example to .env to change a default.
+.env
+
+# Logs and operating-system files
+*.log
+.DS_Store
