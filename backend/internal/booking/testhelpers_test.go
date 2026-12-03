@@ -1,9 +1,12 @@
 package booking
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -219,4 +222,222 @@ func codeOf(err error) string {
 		return ""
 	}
 	return bookingError.Code
+}
+
+// Helpers shared by the booking tests of this package. They stop the test at
+// once when something fails (t.Fatalf), so they may only be called from the
+// test's own goroutine, never from inside runTogether.
+
+// The customer details used to confirm a hold when a test does not care about them.
+const (
+	testCustomerName = "Asha Nair"
+	testPhone        = "9876543210"
+)
+
+// testContext is t.Context() with a time limit. A concurrency test uses it,
+// so that a request stuck behind a lock that is never released (or waiting
+// for a connection the pool never gets back) fails the test with an error,
+// instead of hanging the whole run.
+func testContext(t *testing.T, limit time.Duration) context.Context {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), limit)
+	t.Cleanup(cancel)
+	return ctx
+}
+
+// mustHoldSeats holds free seats and stops the test if that fails.
+func mustHoldSeats(t *testing.T, service *Service, showID int64, seats []int64) Hold {
+	t.Helper()
+	hold, err := service.HoldSeats(t.Context(), showID, seats)
+	if err != nil {
+		t.Fatalf("holding free seats must succeed: %v", err)
+	}
+	return hold
+}
+
+// mustConfirmHold confirms an active hold and stops the test if that fails.
+func mustConfirmHold(t *testing.T, service *Service, holdID string) Booking {
+	t.Helper()
+	booking, _, err := service.ConfirmHold(t.Context(), holdID, testCustomerName, testPhone)
+	if err != nil {
+		t.Fatalf("confirming an active hold must succeed: %v", err)
+	}
+	return booking
+}
+
+// mustBookSeats books free seats the only way there is: hold them, then
+// confirm the hold.
+func mustBookSeats(t *testing.T, service *Service, showID int64, seats []int64) Booking {
+	t.Helper()
+	hold := mustHoldSeats(t, service, showID, seats)
+	return mustConfirmHold(t, service, hold.ID)
+}
+
+// requireRuleError stops the test unless err is a booking rule error with the
+// wanted code, and returns that error for further checks. rule says what is
+// being checked, so that a failure reads as a sentence.
+func requireRuleError(t *testing.T, err error, wantCode, rule string) *Error {
+	t.Helper()
+	bookingError, ok := AsError(err)
+	if !ok || bookingError.Code != wantCode {
+		t.Fatalf("%s: want %s, got %s", rule, wantCode, describeError(err))
+	}
+	return bookingError
+}
+
+// describeError writes a nil error as "no error" in failure messages.
+func describeError(err error) string {
+	if err == nil {
+		return "no error"
+	}
+	return err.Error()
+}
+
+// validationFields returns, sorted, the fields a VALIDATION_FAILED error
+// complains about.
+func validationFields(bookingError *Error) []string {
+	return slices.Sorted(maps.Keys(bookingError.Fields))
+}
+
+// sortConflicts returns the seats of a SEATS_UNAVAILABLE error in seat id
+// order, so that two lists compare equal whatever order they came in.
+func sortConflicts(conflicts []SeatConflict) []SeatConflict {
+	sorted := slices.Clone(conflicts)
+	slices.SortFunc(sorted, func(a, b SeatConflict) int { return cmp.Compare(a.ID, b.ID) })
+	return sorted
+}
+
+// sortHeldSeats does the same for the seats of a hold.
+func sortHeldSeats(seats []HeldSeat) []HeldSeat {
+	sorted := slices.Clone(seats)
+	slices.SortFunc(sorted, func(a, b HeldSeat) int { return cmp.Compare(a.ID, b.ID) })
+	return sorted
+}
+
+// queryCount runs a SELECT count(*) query on the test database.
+func queryCount(t *testing.T, query string, arguments ...any) int {
+	t.Helper()
+	var count int
+	err := requireDatabase(t).QueryRow(t.Context(), query, arguments...).Scan(&count)
+	if err != nil {
+		t.Fatalf("count rows: %v\nquery: %s", err, query)
+	}
+	return count
+}
+
+// countSeatsHeldBy counts how many of the seats are stored as held by the hold.
+func countSeatsHeldBy(t *testing.T, showID int64, seats []int64, holdID string) int {
+	t.Helper()
+	return queryCount(t,
+		`SELECT count(*) FROM show_seats
+		 WHERE show_id = $1 AND seat_id = ANY($2) AND status = 'held' AND hold_id = $3::uuid`,
+		showID, seats, holdID)
+}
+
+// countSeatsBookedBy counts how many of the seats are stored as booked by the
+// booking with this reference.
+func countSeatsBookedBy(t *testing.T, showID int64, seats []int64, reference string) int {
+	t.Helper()
+	return queryCount(t,
+		`SELECT count(*) FROM show_seats ss JOIN bookings b ON b.id = ss.booking_id
+		 WHERE ss.show_id = $1 AND ss.seat_id = ANY($2) AND ss.status = 'booked' AND b.reference = $3`,
+		showID, seats, reference)
+}
+
+// countSeatsStoredAvailable counts how many of the seats are stored as
+// available. The table's CHECK makes sure such a seat has no hold and no
+// booking.
+func countSeatsStoredAvailable(t *testing.T, showID int64, seats []int64) int {
+	t.Helper()
+	return queryCount(t,
+		`SELECT count(*) FROM show_seats WHERE show_id = $1 AND seat_id = ANY($2) AND status = 'available'`,
+		showID, seats)
+}
+
+// storedHoldStatus reads a hold's stored status: active, confirmed or released.
+func storedHoldStatus(t *testing.T, holdID string) string {
+	t.Helper()
+	var status string
+	err := requireDatabase(t).QueryRow(t.Context(), `SELECT status FROM holds WHERE id = $1::uuid`, holdID).Scan(&status)
+	if err != nil {
+		t.Fatalf("read the status of hold %s: %v", holdID, err)
+	}
+	return status
+}
+
+// storedBookingStatus reads a booking's stored status: confirmed or cancelled.
+func storedBookingStatus(t *testing.T, reference string) string {
+	t.Helper()
+	var status string
+	err := requireDatabase(t).QueryRow(t.Context(), `SELECT status FROM bookings WHERE reference = $1`, reference).Scan(&status)
+	if err != nil {
+		t.Fatalf("read the status of booking %s: %v", reference, err)
+	}
+	return status
+}
+
+// countBookingsOfHold counts the bookings made from a hold.
+func countBookingsOfHold(t *testing.T, holdID string) int {
+	t.Helper()
+	return queryCount(t, `SELECT count(*) FROM bookings WHERE hold_id = $1::uuid`, holdID)
+}
+
+// countBookingSeats counts the booking_seats rows of a booking that are
+// active (active = true) or kept only as history (active = false).
+func countBookingSeats(t *testing.T, reference string, active bool) int {
+	t.Helper()
+	return queryCount(t,
+		`SELECT count(*) FROM booking_seats bs JOIN bookings b ON b.id = bs.booking_id
+		 WHERE b.reference = $1 AND bs.active = $2`,
+		reference, active)
+}
+
+// seatStatusesOnMap returns the status of every seat of a show as the seat map
+// shows it, by seat id.
+func seatStatusesOnMap(t *testing.T, service *Service, showID int64) map[int64]string {
+	t.Helper()
+	seatMap, err := service.GetSeatMap(t.Context(), showID)
+	if err != nil {
+		t.Fatalf("read the seat map of show %d: %v", showID, err)
+	}
+	statuses := make(map[int64]string, len(seatMap.Seats))
+	for _, seat := range seatMap.Seats {
+		statuses[seat.ID] = seat.Status
+	}
+	return statuses
+}
+
+// allSeatsOfTheatre returns the ids of all seats of a theatre, row by row.
+func allSeatsOfTheatre(t *testing.T, theatreID int64) []int64 {
+	t.Helper()
+	rows, err := requireDatabase(t).Query(t.Context(),
+		`SELECT id FROM seats WHERE theatre_id = $1 ORDER BY grid_row, grid_col`, theatreID)
+	if err != nil {
+		t.Fatalf("read the seats of theatre %d: %v", theatreID, err)
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			t.Fatalf("read a seat id: %v", err)
+		}
+		ids = append(ids, id)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("read the seats of theatre %d: %v", theatreID, err)
+	}
+	return ids
+}
+
+// unknownHoldID returns a well-formed hold id that no hold has: a fresh random
+// UUID.
+func unknownHoldID(t *testing.T) string {
+	t.Helper()
+	var holdID string
+	err := requireDatabase(t).QueryRow(t.Context(), `SELECT gen_random_uuid()::text`).Scan(&holdID)
+	if err != nil {
+		t.Fatalf("make a random hold id: %v", err)
+	}
+	return holdID
 }
