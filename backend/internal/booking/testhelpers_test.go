@@ -57,6 +57,31 @@ func runTests(m *testing.M) int {
 	return m.Run()
 }
 
+// testHoldSeconds is the hold length in the tests: five minutes, longer than
+// any test runs, so no hold ends by itself during a test. A test that needs an
+// expired hold moves its expiry into the past with expireHold; no test waits
+// for the clock.
+const testHoldSeconds = 300
+
+// databaseNow reads the database clock, which decides whether a start is in
+// the future.
+func databaseNow(t *testing.T) time.Time {
+	t.Helper()
+	var now time.Time
+	err := requireDatabase(t).QueryRow(t.Context(), `SELECT now()`).Scan(&now)
+	if err != nil {
+		t.Fatalf("read the database clock: %v", err)
+	}
+	return now
+}
+
+// futureSlot returns a start two days from now by the database clock, on a
+// whole hour.
+func futureSlot(t *testing.T) time.Time {
+	t.Helper()
+	return databaseNow(t).Add(48 * time.Hour).Truncate(time.Hour)
+}
+
 // requireDatabase skips the calling test when there is no test database.
 func requireDatabase(t *testing.T) *pgxpool.Pool {
 	t.Helper()

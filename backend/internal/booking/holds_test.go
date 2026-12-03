@@ -11,12 +11,6 @@ import (
 // show, so no two tests share a seat and they can run in any order. The end of
 // this file has the small helpers that all the booking tests use.
 
-// testHoldSeconds is the hold length in the tests: five minutes, longer than
-// any test runs, so no hold ends by itself during a test. A test that needs an
-// expired hold moves its expiry into the past with expireHold; no test waits
-// for the clock.
-const testHoldSeconds = 300
-
 // A hold takes every seat asked for, under one hold that lasts HoldSeconds by
 // the database clock, and the seat map shows those seats as held.
 func TestHoldSeats_FreeSeats_AreAllHeldForTheHoldLength(t *testing.T) {

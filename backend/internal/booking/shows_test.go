@@ -325,25 +325,6 @@ func TestCreateShow_SixteenAdminsOneSlot_ExactlyOneShow_Concurrent(t *testing.T)
 	}
 }
 
-// databaseNow reads the database clock, which decides whether a start is in
-// the future.
-func databaseNow(t *testing.T) time.Time {
-	t.Helper()
-	var now time.Time
-	err := requireDatabase(t).QueryRow(t.Context(), `SELECT now()`).Scan(&now)
-	if err != nil {
-		t.Fatalf("read the database clock: %v", err)
-	}
-	return now
-}
-
-// futureSlot returns a start two days from now by the database clock, on a
-// whole hour.
-func futureSlot(t *testing.T) time.Time {
-	t.Helper()
-	return databaseNow(t).Add(48 * time.Hour).Truncate(time.Hour)
-}
-
 // showInputAt is what the admin page sends for a new show: the start as RFC
 // 3339 text with the +05:30 offset of India. A fixed zone, so that the tests
 // need no time zone database.
