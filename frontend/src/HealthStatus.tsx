@@ -18,6 +18,8 @@ async function fetchHealth(): Promise<Health> {
     throw new Error(`GET /api/health answered ${response.status}`)
   }
 
+  // "as Health" only tells the compiler what to expect. Nothing checks the body
+  // at run time: it is trusted because it comes from our own API.
   return (await response.json()) as Health
 }
 
