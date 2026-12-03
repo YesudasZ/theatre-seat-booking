@@ -1,0 +1,4 @@
+# The image installs and builds its own copies, so the local ones stay out of
+# the build context.
+node_modules
+dist

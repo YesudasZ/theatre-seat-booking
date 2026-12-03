@@ -1,0 +1,12 @@
+# Files that "COPY . ." in the Dockerfile must not copy into the build.
+
+# The binary that "go build ./cmd/server" leaves in this folder. Unlike in
+# .gitignore, a pattern here is matched only from the top of the build context,
+# so the source folder cmd/server is not affected.
+server
+
+# Test binaries written by "go test -c", in any folder.
+**/*.test
+
+# Local settings can hold secrets and must never end up in an image.
+.env
