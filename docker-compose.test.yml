@@ -1,0 +1,45 @@
+# The booking tests, against a throwaway PostgreSQL:
+#   docker compose -f docker-compose.test.yml run --rm tests
+#   docker compose -f docker-compose.test.yml down -v
+# The project has its own name, so these containers and their data never mix
+# with the app's (docker compose up) on the same machine.
+name: matinee-test
+
+services:
+  test-db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: matinee
+      POSTGRES_PASSWORD: matinee
+      POSTGRES_DB: matinee_test
+    # The data lives in memory: fast, and gone with the container.
+    tmpfs:
+      - /var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tests:
+    # The Debian image, not alpine: the race detector (-race) needs cgo and a
+    # C compiler, and only this image has them.
+    image: golang:1.27
+    working_dir: /src
+    volumes:
+      - ./backend:/src
+      # Downloaded modules and compiled packages survive between runs.
+      - go-modules:/go/pkg/mod
+      - go-build-cache:/root/.cache/go-build
+    environment:
+      # pool_max_conns: enough connections for 60 requests to reach the
+      # database at the same moment, which is what the concurrency tests need.
+      TEST_DATABASE_URL: postgres://matinee:matinee@test-db:5432/matinee_test?sslmode=disable&pool_max_conns=70
+    command: ["go", "test", "-race", "-count=1", "./..."]
+    depends_on:
+      test-db:
+        condition: service_healthy
+
+volumes:
+  go-modules:
+  go-build-cache:
