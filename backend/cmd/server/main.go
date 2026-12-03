@@ -14,6 +14,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"matinee/internal/booking"
 	"matinee/internal/config"
 	"matinee/internal/database"
 	"matinee/internal/seed"
@@ -79,9 +80,17 @@ func run() error {
 		return fmt.Errorf("migrate database: %w", err)
 	}
 
+	// Every booking rule lives in the booking service. The seed uses it too,
+	// so the demo bookings follow exactly the rules a user's booking does.
+	service := booking.NewService(pool, booking.Settings{
+		HoldSeconds:        settings.HoldSeconds,
+		MaxSeatsPerBooking: settings.MaxSeatsPerBooking,
+		Timezone:           settings.AppTimezone,
+	})
+
 	// The demo data comes after the migrations, because it needs the tables.
 	if settings.SeedDemoData {
-		err = seed.Seed(ctx, pool, settings.AppTimezone)
+		err = seed.Seed(ctx, pool, service, settings.AppTimezone)
 		if err != nil {
 			return fmt.Errorf("seed demo data: %w", err)
 		}

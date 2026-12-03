@@ -9,6 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"matinee/internal/booking"
 )
 
 const (
@@ -69,11 +71,12 @@ type insertedRows struct {
 }
 
 // Seed writes the demo theatres, their seats and a week of shows into an
-// empty database. A database that already has theatres is left as it is.
+// empty database, then makes demo bookings through the booking service. A
+// database that already has theatres is left as it is.
 //
 // timezone is the app time zone. It decides what "today" and "10:00" mean
 // for the show times. PostgreSQL does that work; Go only passes the name on.
-func Seed(ctx context.Context, pool *pgxpool.Pool, timezone string) error {
+func Seed(ctx context.Context, pool *pgxpool.Pool, service *booking.Service, timezone string) error {
 	// One transaction for the whole seed: either all of the demo data is
 	// stored or none of it. The check below only looks at theatres, so a seed
 	// that stopped half-way and kept its theatres would never be finished by
@@ -121,7 +124,10 @@ func Seed(ctx context.Context, pool *pgxpool.Pool, timezone string) error {
 		"shows", inserted.shows,
 		"show_seats", inserted.showSeats,
 	)
-	return nil
+
+	// The bookings come after the Commit: they go through the booking
+	// service, which opens transactions of its own and must see the shows.
+	return seedBookings(ctx, pool, service, timezone)
 }
 
 // seedTheatre inserts one theatre, then its seats, then its shows. The order
