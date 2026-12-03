@@ -16,11 +16,16 @@ import (
 // restarting at the moment the API starts.
 const (
 	maxConnectAttempts = 30
-	retryDelay         = 1 * time.Second
+	// One attempt may take this long at most. Without a limit, a database that
+	// accepts the connection but never answers would hold a single attempt for
+	// two minutes (a limit pgx sets by itself) and print nothing meanwhile.
+	attemptTimeout = 5 * time.Second
+	retryDelay     = 1 * time.Second
 )
 
 // Connect opens a connection pool and waits until the database answers.
-// It gives up after maxConnectAttempts attempts, or as soon as ctx is cancelled.
+// It gives up after maxConnectAttempts attempts (about three minutes at the
+// very most), or as soon as ctx is cancelled.
 func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	// New only reads the URL. It opens no connection, so a database that is
 	// not up yet is noticed by the first Ping below, not here. The text of
@@ -31,7 +36,11 @@ func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 	}
 
 	for attempt := 1; attempt <= maxConnectAttempts; attempt++ {
-		err = pool.Ping(ctx)
+		attemptContext, cancel := context.WithTimeout(ctx, attemptTimeout)
+		err = pool.Ping(attemptContext)
+		// Released here and not with defer: a defer only runs when Connect
+		// returns, and the loop makes a new context on every round.
+		cancel()
 		if err == nil {
 			return pool, nil
 		}
