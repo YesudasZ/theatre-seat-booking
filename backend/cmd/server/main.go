@@ -17,6 +17,7 @@ import (
 	"matinee/internal/booking"
 	"matinee/internal/config"
 	"matinee/internal/database"
+	"matinee/internal/httpapi"
 	"matinee/internal/seed"
 )
 
@@ -98,12 +99,16 @@ func run() error {
 		slog.Info("seed skipped: SEED_DEMO_DATA is switched off")
 	}
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/health", healthHandler(pool))
-
 	server := &http.Server{
 		Addr:    ":" + settings.HTTPPort,
-		Handler: mux,
+		Handler: httpapi.NewRouter(service, healthHandler(pool)),
+		// Time limits, so a slow or stuck client cannot hold a connection open
+		// for ever: reading the request headers, reading the whole request,
+		// writing the answer, and an idle kept-alive connection between requests.
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 	// Logged just before ListenAndServe, because that call does not return while
 	// the server runs. If the port cannot be opened, an error line follows at once.
