@@ -70,6 +70,10 @@ export function useSeatMap(showId: number) {
     // No polling while the tab is hidden (the default, written out so it is seen).
     // When the tab is shown again, TanStack Query refetches the map at once.
     refetchIntervalInBackground: false,
+    // Polling is the retry: a failed refresh is shown at once, and the next poll
+    // four seconds later tries again. The default retries would hide an outage
+    // behind "updated just now" for about fifteen seconds.
+    retry: false,
   })
 }
 
