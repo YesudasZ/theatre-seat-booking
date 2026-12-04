@@ -9,6 +9,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"matinee/internal/booking"
 )
 
 const (
@@ -33,9 +35,9 @@ const (
 //
 // "Today" comes from now(), the clock of the database, never from the clock
 // of the Go process: the database clock is the only one this app trusts.
-// now() is the time at which the transaction started, and the whole seed is
-// one transaction, so every show is counted from the same "today" even when
-// the seed runs across midnight.
+// now() is the time at which the transaction started, and every show is
+// inserted in that one transaction, so every show is counted from the same
+// "today" even when the seed runs across midnight.
 //
 // The start time is given the name "slot" because it is needed twice: once
 // as starts_at, and once to work out ends_at.
@@ -69,15 +71,19 @@ type insertedRows struct {
 }
 
 // Seed writes the demo theatres, their seats and a week of shows into an
-// empty database. A database that already has theatres is left as it is.
+// empty database, then makes demo bookings through the booking service. A
+// database that already has theatres is left as it is.
 //
 // timezone is the app time zone. It decides what "today" and "10:00" mean
 // for the show times. PostgreSQL does that work; Go only passes the name on.
-func Seed(ctx context.Context, pool *pgxpool.Pool, timezone string) error {
-	// One transaction for the whole seed: either all of the demo data is
-	// stored or none of it. The check below only looks at theatres, so a seed
-	// that stopped half-way and kept its theatres would never be finished by
-	// a later start.
+// maxSeatsPerBooking is the API's limit, which the demo bookings respect.
+func Seed(ctx context.Context, pool *pgxpool.Pool, service *booking.Service, timezone string, maxSeatsPerBooking int) error {
+	// One transaction for theatres, seats and shows: either all of them are
+	// stored or none. The check below only looks at theatres, so a seed that
+	// stopped half-way and kept its theatres would never be finished by a
+	// later start. The demo bookings come after the Commit, each in its own
+	// transaction; if the first start stops while they are made, the ones
+	// still missing are not made by a later start either.
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return fmt.Errorf("begin transaction: %w", err)
@@ -121,7 +127,10 @@ func Seed(ctx context.Context, pool *pgxpool.Pool, timezone string) error {
 		"shows", inserted.shows,
 		"show_seats", inserted.showSeats,
 	)
-	return nil
+
+	// The bookings come after the Commit: they go through the booking
+	// service, which opens transactions of its own and must see the shows.
+	return seedBookings(ctx, pool, service, timezone, maxSeatsPerBooking)
 }
 
 // seedTheatre inserts one theatre, then its seats, then its shows. The order
