@@ -64,7 +64,15 @@ func writeError(w http.ResponseWriter, r *http.Request, err error) {
 		writeErrorBody(w, http.StatusInternalServerError, codeInternalError, "Something went wrong on our side. Please try again.")
 		return
 	}
-	writeJSON(w, statusFor(bookingError.Code), errorBody{Error: errorDetails{
+	status := statusFor(bookingError.Code)
+	// A code without a row in statusFor is a bug in that table: it is logged
+	// and answered like any other unexpected error, without its own message.
+	if status == http.StatusInternalServerError {
+		slog.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
+		writeErrorBody(w, http.StatusInternalServerError, codeInternalError, "Something went wrong on our side. Please try again.")
+		return
+	}
+	writeJSON(w, status, errorBody{Error: errorDetails{
 		Code:     bookingError.Code,
 		Message:  bookingError.Message,
 		Seats:    bookingError.Seats,
