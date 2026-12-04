@@ -475,17 +475,23 @@ func TestGetHold_ReportsWhatHappenedToTheHold(t *testing.T) {
 	}
 	confirmed := mustHoldSeats(t, service, showID, seats[3:4])
 	booking := mustConfirmHold(t, service, confirmed.ID)
+	// A released or confirmed hold keeps its status after its five minutes are
+	// over: it must not turn into "expired". Moving their expiry into the past
+	// too makes the test fail if the status ignored the stored one.
+	expireHold(t, released.ID)
+	expireHold(t, confirmed.ID)
 
 	tests := []struct {
 		name          string
 		holdID        string
 		wantStatus    string
-		wantReference string // "" when the hold has no booking
+		wantReference string   // "" when the hold has no booking
+		wantSeats     []string // the seats the hold still names
 	}{
-		{"a hold within its time is active", active.ID, HoldActive, ""},
-		{"a hold past its time is expired, though no job has run", expired.ID, HoldExpired, ""},
-		{"a released hold is released", released.ID, HoldReleased, ""},
-		{"a confirmed hold is confirmed and names its booking", confirmed.ID, HoldConfirmed, booking.Reference},
+		{"a hold within its time is active", active.ID, HoldActive, "", []string{"A1"}},
+		{"a hold past its time is expired, though no job has run", expired.ID, HoldExpired, "", []string{"A2"}},
+		{"a released hold is released and names no seats", released.ID, HoldReleased, "", []string{}},
+		{"a confirmed hold is confirmed and names its booking and seats", confirmed.ID, HoldConfirmed, booking.Reference, []string{"A4"}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -502,6 +508,13 @@ func TestGetHold_ReportsWhatHappenedToTheHold(t *testing.T) {
 			}
 			if gotReference != test.wantReference {
 				t.Errorf("want booking reference %q, got %q", test.wantReference, gotReference)
+			}
+			gotSeats := []string{}
+			for _, seat := range hold.Seats {
+				gotSeats = append(gotSeats, seat.Label)
+			}
+			if !slices.Equal(gotSeats, test.wantSeats) {
+				t.Errorf("want seats %v, got %v", test.wantSeats, gotSeats)
 			}
 		})
 	}
