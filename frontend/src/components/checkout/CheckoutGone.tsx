@@ -1,5 +1,5 @@
 import { TicketX } from 'lucide-react'
-import { checkoutNotFoundText } from '../../lib/messages.ts'
+import { checkoutNotFoundText, holdReleasedText } from '../../lib/messages.ts'
 import { ButtonLink } from '../ButtonLink.tsx'
 
 type CheckoutGoneProps = {
@@ -14,7 +14,9 @@ export function CheckoutGone({ showId }: CheckoutGoneProps) {
   return (
     <div className="flex flex-col items-center py-16 text-center">
       <TicketX aria-hidden="true" strokeWidth={1.5} className="size-12 text-ink-soft" />
-      <h1 className="mt-4 max-w-2xl font-display text-[2rem]/10 font-semibold text-balance">{checkoutNotFoundText}</h1>
+      <h1 className="mt-4 max-w-2xl font-display text-[2rem]/10 font-semibold text-balance">
+        {showId !== null ? holdReleasedText : checkoutNotFoundText}
+      </h1>
       {showId !== null ? (
         // replace: Back from the seat map skips this dead checkout.
         <ButtonLink to={`/shows/${showId}`} replace className="mt-8">

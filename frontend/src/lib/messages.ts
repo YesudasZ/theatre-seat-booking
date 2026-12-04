@@ -34,8 +34,9 @@ export const pageNotFoundText = "We couldn't find that page."
 export const theatreNotFoundText = "We couldn't find that theatre."
 export const showNotFoundText = "We couldn't find that show."
 export const bookingNotFoundText = "We couldn't find that booking."
-// Also for a hold that was released: there is nothing left to check out.
 export const checkoutNotFoundText = "We couldn't find that checkout session. Please pick your seats again."
+// A checkout whose hold was released ("Change seats", or "Release seats" in another tab).
+export const holdReleasedText = 'This hold was released.'
 
 // Whether a failed page load means "nothing at this address": 404 for an unknown
 // id, or 400 because the id in the address is not even a number or a UUID. Use it

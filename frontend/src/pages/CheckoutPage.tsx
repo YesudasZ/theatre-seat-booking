@@ -16,8 +16,15 @@ export function CheckoutPage() {
   const hold = holdQuery.data?.hold
   // Nothing left to check out: the API does not know the hold, or it was
   // released ("Change seats", or "Release seats" in another tab).
-  const gone = isNotFound(holdQuery.error) || hold?.status === 'released'
-  usePageTitle(gone ? 'Checkout not found' : 'Confirm your booking')
+  const released = hold?.status === 'released'
+  const gone = isNotFound(holdQuery.error) || released
+  let title = 'Confirm your booking'
+  if (released) {
+    title = 'Hold released'
+  } else if (gone) {
+    title = 'Checkout not found'
+  }
+  usePageTitle(title)
 
   if (gone) {
     return <CheckoutGone showId={hold?.show.id ?? null} />
