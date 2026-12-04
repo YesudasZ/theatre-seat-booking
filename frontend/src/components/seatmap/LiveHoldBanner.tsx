@@ -10,6 +10,10 @@ import { ButtonLink } from '../ButtonLink.tsx'
 
 type LiveHoldBannerProps = {
   showId: number
+  // Called once the seats are released and the banner is about to go. The
+  // banner takes the focused "Release seats" button with it, so the page
+  // moves focus somewhere useful.
+  onReleased: () => void
 }
 
 // "You're holding A5, A6 — 3:12 left." [Continue to checkout] [Release seats]
@@ -17,7 +21,7 @@ type LiveHoldBannerProps = {
 // for example after the browser's Back button on the checkout page. It is its
 // own component so that its once-a-second countdown re-renders only the
 // banner, not the whole seat map.
-export function LiveHoldBanner({ showId }: LiveHoldBannerProps) {
+export function LiveHoldBanner({ showId, onReleased }: LiveHoldBannerProps) {
   // Read once, when the page opens: the hold this tab saved for the show.
   const [holdId, setHoldId] = useState(() => getSavedHoldId(showId))
   const savedHold = useHold(holdId)
@@ -78,6 +82,7 @@ export function LiveHoldBanner({ showId }: LiveHoldBannerProps) {
         onSuccess: () => {
           clearSavedHoldId(showId)
           setHoldId(null)
+          onReleased()
         },
         // For example the hold became a booking in another tab. The hook
         // refetches the hold, and the banner hides once the new status arrives.

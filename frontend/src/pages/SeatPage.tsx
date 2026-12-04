@@ -264,8 +264,9 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
         onRetry={onRetry}
       />
 
+      {/* After Release, focus goes to the seat map, where the freed seats can be picked again. */}
       {bookable ? (
-        <LiveHoldBanner showId={showId} />
+        <LiveHoldBanner showId={showId} onReleased={() => seatMapRef.current?.focus()} />
       ) : (
         <div className="mt-6">
           {/* role="status": if the show starts while the page is open, screen readers hear about it. */}
