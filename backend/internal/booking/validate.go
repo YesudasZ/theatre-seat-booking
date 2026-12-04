@@ -145,6 +145,13 @@ func ValidateShowInput(input ShowInput) (startsAt time.Time, err error) {
 	if parseError != nil {
 		problems["starts_at"] = fieldStartsAtInvalid
 	}
+	// A show must end by the year 9999. PostgreSQL would store a later end,
+	// but JSON times (RFC 3339) have four-digit years, so the API could never
+	// send that show again: every list that includes it would fail.
+	showEnd := parsedStartsAt.UTC().Add(time.Duration(input.DurationMinutes) * time.Minute)
+	if parseError == nil && showEnd.Year() > 9999 {
+		problems["starts_at"] = fieldStartsAtInvalid
+	}
 
 	if len(problems) > 0 {
 		return time.Time{}, validationFailed(problems)

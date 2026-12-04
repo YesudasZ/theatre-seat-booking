@@ -213,6 +213,9 @@ func TestValidateShowInput(t *testing.T) {
 		{"space instead of T", goodTitle, "2026-12-05 18:30:00+05:30", goodDuration, map[string]string{"starts_at": fieldStartsAtInvalid}},
 		{"month 13", goodTitle, "2026-13-05T18:30:00+05:30", goodDuration, map[string]string{"starts_at": fieldStartsAtInvalid}},
 		{"30 February", goodTitle, "2026-02-30T18:30:00+05:30", goodDuration, map[string]string{"starts_at": fieldStartsAtInvalid}},
+		// The show would end in the year 10000, which JSON cannot write.
+		{"ends after the year 9999", goodTitle, "9999-12-31T23:00:00Z", goodDuration, map[string]string{"starts_at": fieldStartsAtInvalid}},
+		{"ends just before the year 10000", goodTitle, "9999-12-31T20:00:00Z", goodDuration, nil},
 		{"every field wrong at once", "  ", "next Friday", 0, map[string]string{
 			"movie_title":      fieldMovieTitle,
 			"duration_minutes": fieldDuration,
