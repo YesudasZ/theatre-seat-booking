@@ -8,7 +8,7 @@ import { formatCountdown, formatTime } from './time.ts'
 
 // Where an error happened, for the codes whose words depend on it.
 export type MessageOptions = {
-  action?: 'hold' | 'confirm' | 'release' | 'cancel' | 'lookup' | 'create-show'
+  action?: 'hold' | 'confirm' | 'release' | 'cancel' | 'create-show'
   // How many seats the user asked for, to tell "all taken" from "some taken".
   requestedSeats?: number
   // The seat limit from the seat map (limits.max_seats_per_booking), for TOO_MANY_SEATS.
