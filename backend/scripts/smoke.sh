@@ -17,14 +17,16 @@
 # random day centuries ahead, so it can run again and again on one database.
 # Its shows are called "Smoke test <number>" and stay in the database.
 #
-# Two groups of rows wait:
+# Two groups of rows are skipped unless asked for:
 #   E10-E12        expired holds. They run only when a hold lasts 10 seconds or
 #                  less: HOLD_SECONDS=5 docker compose up --build -d backend
-#   E21, E22, E40  a started show. The admin API refuses a start in the past,
-#                  so the script creates a 30-minute show that starts 8 seconds
-#                  later by the server's clock, waits until it has started and
-#                  checks what is refused. That show stays in today's list of
-#                  its theatre.
+#   E21, E22, E40  a started show. They run only with SMOKE_STARTED_SHOW=1:
+#                    SMOKE_STARTED_SHOW=1 bash backend/scripts/smoke.sh
+#                  The admin API refuses a start in the past, so the script
+#                  creates a 30-minute show that starts 8 seconds later by the
+#                  server's clock, waits until it has started and checks what is
+#                  refused. That show stays in today's list of its theatre, which
+#                  is why it is not done by default.
 #
 # Needs bash 3.2 or later (macOS ships 3.2), curl, grep, sed, tr and date. No
 # jq: values are read from the JSON with grep and sed. That works because the
