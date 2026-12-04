@@ -68,23 +68,22 @@ function SeatPageForShow({ showId }: { showId: number }) {
   if (isNotFound(seatMap.error)) {
     return <NotFoundPage message={showNotFoundText} />
   }
-  return <SeatMapLoadError error={seatMap.error} onRetry={retry} retrying={seatMap.isFetching} />
+  return <SeatMapLoadError error={seatMap.error} onRetry={retry} />
 }
 
 type SeatMapLoadErrorProps = {
   error: unknown
   onRetry: () => void
-  retrying: boolean
 }
 
 // The first load failed (no connection, or an error on the server).
-function SeatMapLoadError({ error, onRetry, retrying }: SeatMapLoadErrorProps) {
+function SeatMapLoadError({ error, onRetry }: SeatMapLoadErrorProps) {
   usePageTitle('Choose your seats')
   return (
     <div>
       {/* The page still needs a heading for screen readers that jump between headings. */}
       <h1 className="sr-only">Choose your seats</h1>
-      <ErrorState error={error} onRetry={onRetry} retrying={retrying} />
+      <ErrorState error={error} onRetry={onRetry} />
     </div>
   )
 }

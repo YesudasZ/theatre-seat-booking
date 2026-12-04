@@ -46,11 +46,7 @@ export function CheckoutPage() {
         {heading}
         {holdQuery.isError ? (
           <div className="mt-6">
-            <ErrorState
-              error={holdQuery.error}
-              onRetry={() => void holdQuery.refetch()}
-              retrying={holdQuery.isFetching}
-            />
+            <ErrorState error={holdQuery.error} onRetry={() => void holdQuery.refetch()} />
           </div>
         ) : (
           <CheckoutSkeleton />

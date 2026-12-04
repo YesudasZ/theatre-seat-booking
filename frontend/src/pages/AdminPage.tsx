@@ -54,11 +54,7 @@ export function AdminPage() {
     }
   } else if (theatresQuery.isError) {
     content = (
-      <ErrorState
-        error={theatresQuery.error}
-        onRetry={() => void theatresQuery.refetch()}
-        retrying={theatresQuery.isFetching}
-      />
+      <ErrorState error={theatresQuery.error} onRetry={() => void theatresQuery.refetch()} />
     )
   } else {
     content = (

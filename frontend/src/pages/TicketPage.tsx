@@ -31,13 +31,7 @@ export function TicketPage() {
   if (booking !== undefined) {
     content = <TicketCard booking={booking} />
   } else if (bookingQuery.isError) {
-    content = (
-      <ErrorState
-        error={bookingQuery.error}
-        onRetry={() => void bookingQuery.refetch()}
-        retrying={bookingQuery.isFetching}
-      />
-    )
+    content = <ErrorState error={bookingQuery.error} onRetry={() => void bookingQuery.refetch()} />
   } else {
     content = <TicketSkeleton />
   }

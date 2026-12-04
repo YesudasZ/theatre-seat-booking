@@ -5,13 +5,13 @@ import { Button } from './Button.tsx'
 type ErrorStateProps = {
   error: unknown
   onRetry: () => void
-  // True while the retry runs, so the click visibly did something.
-  retrying?: boolean
 }
 
 // Shown when data could not be loaded. The words come from the message map,
 // never from the server's own text.
-export function ErrorState({ error, onRetry, retrying = false }: ErrorStateProps) {
+// Retry needs no spinner of its own: a query that has no data yet goes back to
+// "pending" when it fetches again, so the page shows its skeleton instead.
+export function ErrorState({ error, onRetry }: ErrorStateProps) {
   return (
     <div
       role="alert"
@@ -21,7 +21,7 @@ export function ErrorState({ error, onRetry, retrying = false }: ErrorStateProps
         <TriangleExclamationPoint aria-hidden="true" className="size-5" />
       </span>
       <p className="mt-4 max-w-md text-balance">{messageFor(error)}</p>
-      <Button variant="secondary" pending={retrying} onClick={onRetry} className="mt-6">
+      <Button variant="secondary" onClick={onRetry} className="mt-6">
         Retry
       </Button>
     </div>

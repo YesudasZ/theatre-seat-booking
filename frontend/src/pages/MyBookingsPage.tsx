@@ -108,7 +108,7 @@ function BookingResults({ phone, query, onCancel }: BookingResultsProps) {
     return <BookingList bookings={query.data.bookings} onCancel={onCancel} />
   }
   if (query.isError) {
-    return <ErrorState error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
+    return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   }
   return <BookingListSkeleton />
 }
