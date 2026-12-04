@@ -1,5 +1,5 @@
 import { LoaderCircle } from 'lucide-react'
-import type { ComponentProps } from 'react'
+import type { ComponentProps, MouseEvent } from 'react'
 import { buttonBase, buttonDisabled, buttonVariants, type ButtonVariant } from './buttonStyles.ts'
 
 type ButtonProps = ComponentProps<'button'> & {
@@ -18,6 +18,7 @@ export function Button({
   // in. A form's own button asks for type="submit" explicitly.
   type = 'button',
   className = '',
+  onClick,
   children,
   ...buttonProps
 }: ButtonProps) {
@@ -30,11 +31,26 @@ export function Button({
     look = buttonDisabled
   }
 
+  // A pending button is not made disabled: the browser takes keyboard focus
+  // away from a disabled button, and a keyboard user would lose their place on
+  // the page. So the second click is stopped here instead. That includes Enter
+  // in a form's input, which the browser turns into a click on the submit button.
+  function handleClick(event: MouseEvent<HTMLButtonElement>) {
+    if (pending) {
+      event.preventDefault()
+      return
+    }
+    onClick?.(event)
+  }
+
   return (
     <button
       {...buttonProps}
       type={type}
-      disabled={disabled || pending}
+      disabled={disabled}
+      // Tells screen readers the button cannot be used while its request runs.
+      aria-disabled={pending || undefined}
+      onClick={handleClick}
       className={`${buttonBase} ${look} ${className}`}
     >
       {/* The spinner keeps turning under reduced motion: it is the main sign that work is in progress. */}
