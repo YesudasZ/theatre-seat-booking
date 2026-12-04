@@ -35,7 +35,9 @@ export function BookingCard({ booking, onCancel }: BookingCardProps) {
     >
       <div className="p-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 id={titleId} className="font-display text-xl/7 font-semibold text-balance">
+          {/* min-w-0 lets the title shrink beside the badge; wrap-anywhere
+              breaks a long word instead of widening the card. */}
+          <h3 id={titleId} className="min-w-0 font-display text-xl/7 font-semibold text-balance wrap-anywhere">
             {show.movie_title}
           </h3>
           {/* pt-0.5 centres the badge on the first line of the title. */}

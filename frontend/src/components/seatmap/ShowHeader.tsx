@@ -30,7 +30,9 @@ export function ShowHeader({ show, soldOut, refreshError, onRetry }: ShowHeaderP
 
       <div className="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h1 className="font-display text-[2rem]/10 font-semibold text-balance">{show.movie_title}</h1>
+          {/* wrap-anywhere: a long word in a title (admins type them) wraps
+              instead of making the page wider than a phone. */}
+          <h1 className="font-display text-[2rem]/10 font-semibold text-balance wrap-anywhere">{show.movie_title}</h1>
           <p className="mt-1 text-ink-soft">
             {show.theatre.name} · {formatDay(show.starts_at)} ·{' '}
             <span className="whitespace-nowrap tabular-nums">
