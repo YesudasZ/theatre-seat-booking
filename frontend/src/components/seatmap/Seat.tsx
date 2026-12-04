@@ -53,7 +53,9 @@ export function Seat({ seat, selected, heldByYou, interactive, onToggle }: SeatP
   if (interactive && seat.status === 'available') {
     // A free seat brightens its outline and lifts its fill under the mouse or
     // the keyboard focus. The focus outline is white: the page's usual accent
-    // outline is hard to see on the dark hall.
+    // outline is hard to see on the dark hall. Below 1024 px the "Your seats"
+    // bar sticks to the bottom of the screen; the bottom scroll margin makes the
+    // browser scroll a seat that gets keyboard focus up above the bar.
     const highlight = selected
       ? ''
       : 'hover:border-seat-text hover:bg-hall-raised focus-visible:border-seat-text focus-visible:bg-hall-raised'
@@ -64,7 +66,7 @@ export function Seat({ seat, selected, heldByYou, interactive, onToggle }: SeatP
         aria-label={label}
         onClick={handleClick}
         style={seatPlacement(seat)}
-        className={`${classes} cursor-pointer focus-visible:outline-white ${highlight}`}
+        className={`${classes} cursor-pointer focus-visible:outline-white max-lg:scroll-mb-24 ${highlight}`}
       >
         {seat.number}
       </button>
