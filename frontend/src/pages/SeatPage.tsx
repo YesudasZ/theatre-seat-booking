@@ -54,7 +54,7 @@ function parseShowId(param: string | undefined): number | null {
 // page title itself: each of the four outcomes sets its own.
 function SeatPageForShow({ showId }: { showId: number }) {
   const seatMap = useSeatMap(showId)
-  const retry = () => void seatMap.refetch()
+  const retry = () => seatMap.refetch()
 
   // Once a map has loaded it stays on screen, even when a later refresh
   // fails: the header then says so quietly, and the refreshes keep trying.
@@ -93,7 +93,7 @@ type SeatSelectionProps = {
   seatMap: SeatMapResponse
   // Why the last refresh failed, or null when it worked.
   refreshError: Error | null
-  onRetry: () => void
+  onRetry: () => Promise<unknown>
 }
 
 function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelectionProps) {
