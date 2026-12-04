@@ -106,6 +106,9 @@ export function CheckoutForm({ onConfirm, onChangeSeats, confirming, changingSea
           value={nameInput}
           onChange={(event) => changeName(event.target.value)}
           error={fieldErrors.customerName}
+          // Not "required": the browser's own bubble would come before the
+          // form's messages. aria-required still tells screen readers.
+          aria-required
           autoComplete="name"
           autoCapitalize="words"
           spellCheck={false}
@@ -117,7 +120,9 @@ export function CheckoutForm({ onConfirm, onChangeSeats, confirming, changingSea
           hint="10 digits"
           type="tel"
           inputMode="numeric"
-          autoComplete="tel"
+          // "tel-national": the number without +91, which the prefix already shows.
+          autoComplete="tel-national"
+          aria-required
           value={phoneInput}
           onChange={(event) => changePhone(event.target.value)}
           error={fieldErrors.phone}
