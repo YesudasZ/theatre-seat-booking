@@ -14,11 +14,7 @@ func TestNewReference(t *testing.T) {
 
 	references := []string{}
 	for range 1000 {
-		reference, err := NewReference()
-		if err != nil {
-			t.Fatalf("NewReference: %v", err)
-		}
-		references = append(references, reference)
+		references = append(references, NewReference())
 	}
 
 	t.Run("format", func(t *testing.T) {

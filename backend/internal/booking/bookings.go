@@ -186,16 +186,13 @@ func (s *Service) confirmHoldInTransaction(ctx context.Context, holdID, customer
 // returns the booking's id and reference.
 func insertBooking(ctx context.Context, tx pgx.Tx, showID int64, holdID, customerName, phone string) (int64, string, error) {
 	for attempt := 1; attempt <= referenceAttempts; attempt++ {
-		reference, err := NewReference()
-		if err != nil {
-			return 0, "", fmt.Errorf("new booking reference: %w", err)
-		}
+		reference := NewReference()
 
 		// ON CONFLICT (reference) DO NOTHING: a reference that is already taken
 		// returns no row instead of an error. An error would abort the whole
 		// transaction; no row lets us simply try another reference.
 		var bookingID int64
-		err = tx.QueryRow(ctx, `
+		err := tx.QueryRow(ctx, `
 			INSERT INTO bookings (reference, show_id, hold_id, customer_name, phone)
 			VALUES ($1, $2, $3, $4, $5)
 			ON CONFLICT (reference) DO NOTHING

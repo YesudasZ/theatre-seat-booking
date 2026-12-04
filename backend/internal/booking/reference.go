@@ -9,8 +9,7 @@ const referenceAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 
 // NewReference returns a new booking reference such as "BK-7Q4X2M": "BK-"
 // and six characters that cannot be mistaken for one another (no 0, O, 1, I).
-// The error is always nil, because crypto/rand never returns one (see below).
-func NewReference() (string, error) {
+func NewReference() string {
 	// crypto/rand, not math/rand: a reference alone is enough to look a
 	// booking up, so new references must not be predictable from old ones.
 	// rand.Read never returns an error: it fills the whole slice, or crashes
@@ -30,5 +29,5 @@ func NewReference() (string, error) {
 	// 32^6 is about 1.07 billion different references. Two bookings can still
 	// draw the same one; the UNIQUE constraint on bookings.reference catches
 	// that.
-	return string(reference), nil
+	return string(reference)
 }
