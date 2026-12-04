@@ -54,8 +54,10 @@ export function TicketCard({ booking }: TicketCardProps) {
             <time dateTime={show.starts_at}>{formatDay(show.starts_at)}</time>
           </Detail>
           <Detail label="Time">
+            {/* Each time stays on one line; a narrow card breaks the range at the dash. */}
             <span className="tabular-nums">
-              {formatTime(show.starts_at)} – {formatTime(show.ends_at)}
+              <span className="whitespace-nowrap">{formatTime(show.starts_at)}</span> –{' '}
+              <span className="whitespace-nowrap">{formatTime(show.ends_at)}</span>
             </span>
           </Detail>
           <Detail label={booking.seats.length === 1 ? 'Seat' : 'Seats'} wide>

@@ -58,8 +58,11 @@ export function BookingCard({ booking, onCancel }: BookingCardProps) {
           </div>
           <div>
             <dt className={labelClass}>Time</dt>
+            {/* Each time stays on one line ("7:45 PM" has an ordinary space);
+                a narrow card breaks the range at the dash instead. */}
             <dd className="mt-0.5 font-medium tabular-nums">
-              {formatTime(show.starts_at)} – {formatTime(show.ends_at)}
+              <span className="whitespace-nowrap">{formatTime(show.starts_at)}</span> –{' '}
+              <span className="whitespace-nowrap">{formatTime(show.ends_at)}</span>
             </dd>
           </div>
           <div className="col-span-2 sm:col-span-1">
