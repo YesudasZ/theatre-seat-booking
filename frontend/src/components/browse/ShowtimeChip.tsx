@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import type { TheatreShow } from '../../api/types.ts'
-import { showStartedBannerText, soldOutText } from '../../lib/messages.ts'
+import { showStartedBannerText, soldOutReasonText, soldOutText } from '../../lib/messages.ts'
 import { formatTime } from '../../lib/time.ts'
 
 // The three looks a showtime can have. The legend below uses the same classes,
@@ -11,9 +11,6 @@ const fillingFastLook = 'border-warn/40 bg-warn-soft'
 const closedLook = 'border-dashed border-ink-soft/40 bg-paper'
 
 const chipShape = 'flex min-w-[7.5rem] flex-col items-center rounded-lg border px-3 py-2 text-center'
-
-// Shown when the pointer rests on a sold-out chip, to say why it cannot be chosen.
-const soldOutReason = 'Every seat is booked or held right now.'
 
 // One showtime: the start time, and below it how many seats are left, or why
 // it cannot be booked.
@@ -29,7 +26,7 @@ export function ShowtimeChip({ show }: { show: TheatreShow }) {
   if (show.started || show.available_seats === 0) {
     return (
       <div
-        title={show.started ? showStartedBannerText : soldOutReason}
+        title={show.started ? showStartedBannerText : soldOutReasonText}
         className={`${chipShape} ${closedLook} cursor-not-allowed text-ink-soft`}
       >
         {time}

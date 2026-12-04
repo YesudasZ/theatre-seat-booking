@@ -254,12 +254,13 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
   // A show that has started is read-only: a banner says why, no seat is a
   // button, and there is nothing to hold.
   const bookable = !show.started
+  const soldOut = counts.available === 0
 
   return (
     <div>
       <ShowHeader
         show={show}
-        soldOut={bookable && counts.available === 0}
+        soldOut={bookable && soldOut}
         refreshError={refreshError}
         onRetry={onRetry}
       />
@@ -293,6 +294,7 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
             selectedSeats={selectedSeats}
             maxSeats={maxSeats}
             holdSeconds={limits.hold_seconds}
+            soldOut={soldOut}
             pending={holdInFlight}
             onRemove={toggleSeat}
             onHold={holdSelectedSeats}
@@ -300,7 +302,10 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
         )}
       </div>
 
-      {bookable && <SummaryBar selectedSeats={selectedSeats} pending={holdInFlight} onHold={holdSelectedSeats} />}
+      {/* Below 1024 px a sold-out show has no bar: there is nothing to hold. */}
+      {bookable && !soldOut && (
+        <SummaryBar selectedSeats={selectedSeats} pending={holdInFlight} onHold={holdSelectedSeats} />
+      )}
 
       {/* Always in the page, even when empty: screen readers only read out
           changes to a live region that already existed. */}

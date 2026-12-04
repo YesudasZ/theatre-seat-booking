@@ -133,6 +133,8 @@ export const noShowsOnDayText = 'No shows on this day.'
 
 // The label of a showtime that has no free seat left.
 export const soldOutText = 'Sold out'
+// Why a sold-out show cannot be chosen: on its showtime chip and on its seat page.
+export const soldOutReasonText = 'Every seat is booked or held right now.'
 
 // The banner on the seat page of a show that has started.
 export const showStartedBannerText = 'This show has started — booking is closed.'
