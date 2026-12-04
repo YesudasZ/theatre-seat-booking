@@ -47,12 +47,18 @@ export function HoldSummary({ hold, secondsLeft }: HoldSummaryProps) {
         </li>
       </ul>
 
-      <p className="mt-5 text-[0.8125rem]/5 font-medium text-ink-soft">
-        {seatCount === 1 ? '1 seat' : `${seatCount} seats`}
-      </p>
-      <div className="mt-2">
-        <SeatChips labels={hold.seats.map((seat) => seat.label)} />
-      </div>
+      {/* An expired hold lists only the seats it still has: none at all once
+          someone else has taken them, and then there is nothing to count. */}
+      {seatCount > 0 && (
+        <>
+          <p className="mt-5 text-[0.8125rem]/5 font-medium text-ink-soft">
+            {seatCount === 1 ? '1 seat' : `${seatCount} seats`}
+          </p>
+          <div className="mt-2">
+            <SeatChips labels={hold.seats.map((seat) => seat.label)} />
+          </div>
+        </>
+      )}
     </section>
   )
 }
