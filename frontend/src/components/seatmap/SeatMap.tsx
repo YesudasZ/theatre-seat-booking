@@ -1,14 +1,15 @@
-import { Fragment, type Ref } from 'react'
+import { Fragment, useState, type KeyboardEvent, type Ref } from 'react'
 // Called SeatData here, because Seat is the seat component.
 import type { Seat as SeatData } from '../../api/types.ts'
 import { ConflictRing } from './ConflictRing.tsx'
 import { Legend } from './Legend.tsx'
 import { ScreenArc } from './ScreenArc.tsx'
 import { Seat } from './Seat.tsx'
+import { arrowKeys, seatInDirection } from './seatKeys.ts'
 
 type SeatMapProps = {
   // Every seat of the hall, row by row from the screen and left to right in
-  // each row: the order in which Tab moves through them.
+  // each row: the order in which screen readers read them.
   seats: SeatData[]
   selectedSeatIds: number[]
   // The seats of this tab's own live hold, if it has one.
@@ -58,6 +59,36 @@ export function SeatMap({
 
   const selected = new Set(selectedSeatIds)
   const ownHeld = new Set(ownHeldSeatIds)
+
+  // Keyboard: the hall is one stop for the Tab key, and the arrow keys move
+  // between its free seats (a "roving tabindex"). Otherwise every free seat
+  // would be a Tab stop, and the Hold button up to a hundred presses away.
+  // The seat that Tab reaches is the one the user was last on while it is
+  // still free, else the first selected seat, else the first free seat.
+  const [lastFocusedSeatId, setLastFocusedSeatId] = useState<number | null>(null)
+  const freeSeats = interactive ? seats.filter((seat) => seat.status === 'available') : []
+  const tabSeat =
+    freeSeats.find((seat) => seat.id === lastFocusedSeatId) ??
+    freeSeats.find((seat) => selected.has(seat.id)) ??
+    freeSeats[0]
+
+  function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (!arrowKeys.includes(event.key)) {
+      return
+    }
+    // The arrow keys would scroll the page as well.
+    event.preventDefault()
+    // From a seat, move in the arrow's direction. From the group itself (the
+    // page puts focus there after a refusal), go to the seat Tab would reach.
+    const target = event.target
+    const from =
+      target instanceof HTMLElement ? freeSeats.find((seat) => String(seat.id) === target.dataset.seatId) : undefined
+    const next = from === undefined ? tabSeat : seatInDirection(freeSeats, from, event.key)
+    if (next !== undefined && next !== null) {
+      event.currentTarget.querySelector<HTMLButtonElement>(`[data-seat-id="${next.id}"]`)?.focus()
+    }
+  }
+
   const flashingSeats = seats.filter((seat) => flashingSeatIds.includes(seat.id))
 
   return (
@@ -75,7 +106,12 @@ export function SeatMap({
           role="group"
           // Not a stop for the Tab key, but the page can put focus here.
           tabIndex={-1}
-          aria-label="Seat map. The screen is at the top."
+          aria-label={
+            interactive
+              ? 'Seat map. The screen is at the top. Arrow keys move between free seats.'
+              : 'Seat map. The screen is at the top.'
+          }
+          onKeyDown={handleKeyDown}
           className="mx-auto grid w-max gap-x-[6px] gap-y-2"
           style={{
             gridTemplateColumns: `30px repeat(${columnCount}, ${cellSize}) 30px`,
@@ -96,7 +132,9 @@ export function SeatMap({
               selected={interactive && selected.has(seat.id)}
               heldByYou={ownHeld.has(seat.id)}
               interactive={interactive}
+              tabbable={seat.id === tabSeat?.id}
               onToggle={onToggleSeat}
+              onFocus={setLastFocusedSeatId}
             />
           ))}
 
