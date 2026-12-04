@@ -80,10 +80,13 @@ func (s *Service) createShowInTransaction(ctx context.Context, theatreID int64, 
 		return 0, showOverlap(overlap)
 	}
 
-	// The EXCLUDE constraint shows_no_overlap is the backstop: if a writer
-	// that did not take the theatre lock adds a clashing show after the check
-	// above, this insert fails with SQLSTATE 23P01, which CreateShow turns
-	// into SHOW_OVERLAP.
+	// The EXCLUDE constraint shows_no_overlap is what keeps the data right.
+	// While we hold the theatre lock, no other transaction can finish adding
+	// a show to this theatre: the foreign-key check of its INSERT needs a KEY
+	// SHARE lock on the same theatre row and waits for ours. So the check
+	// above has seen every show, and SQLSTATE 23P01 is not expected here. It
+	// could only come from a show whose times were changed outside the app;
+	// CreateShow still turns it into SHOW_OVERLAP.
 	var showID int64
 	err = tx.QueryRow(ctx, `
 		INSERT INTO shows (theatre_id, movie_title, starts_at, ends_at)

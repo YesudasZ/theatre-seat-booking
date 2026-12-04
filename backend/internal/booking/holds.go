@@ -48,7 +48,8 @@ func (s *Service) holdSeatsInTransaction(ctx context.Context, showID int64, seat
 	// want some of the same seats then lock them in the same order: the second
 	// waits for the first, and the two can never each hold a seat the other is
 	// waiting for (a deadlock). After waiting, it reads each row as the first
-	// one committed it.
+	// one committed it. ORDER BY makes seat_id order a guarantee, whatever
+	// plan PostgreSQL picks to find the rows.
 	// FOR UPDATE OF ss locks only the show_seats rows. A seats row is shared by
 	// every show of the theatre; locking it would make holds for other shows wait.
 	// ANY($2) takes the whole list as one array parameter.

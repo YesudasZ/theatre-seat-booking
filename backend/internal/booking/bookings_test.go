@@ -857,10 +857,11 @@ func TestConfirmHold_SeatsOfACancelledBooking_CanBeBookedAgain(t *testing.T) {
 }
 
 // Edge case E9: a cancel and a new hold for the same seats arrive together.
-// Both lock the seats in seat_id order, so one runs after the other. The
-// cancel always succeeds. The hold either comes first, sees both seats still
-// booked and holds nothing, or comes after the cancel and holds both seats.
-// Nothing in between, and never an error of any other kind.
+// The test checks that they always end consistently: the cancel succeeds,
+// and the hold either sees both seats still booked and holds nothing, or
+// holds both seats after the cancel. Nothing in between, and never an error
+// of any other kind. (Why: the seat locks taken in seat_id order; see the
+// comments in CancelBooking and HoldSeats.)
 func TestCancelBooking_CancelAndNewHoldOnTheSameSeats_EndConsistently_Concurrent(t *testing.T) {
 	service := newService(t, testHoldSeconds)
 	theatreID := newTheatre(t, 1, 2)

@@ -8,8 +8,8 @@ import (
 )
 
 // Tests for holding and releasing seats. Every test makes its own theatre and
-// show, so no two tests share a seat and they can run in any order. The end of
-// this file has the small helpers that all the booking tests use.
+// show, so no two tests share a seat and they can run in any order. The small
+// helpers that all the booking tests use are in testhelpers_test.go.
 
 // A hold takes every seat asked for, under one hold that lasts HoldSeconds by
 // the database clock, and the seat map shows those seats as held.
@@ -128,13 +128,14 @@ func TestHoldSeats_SixtyUsersOneSeat_ExactlyOneWins_Concurrent(t *testing.T) {
 	}
 }
 
-// Edge case E2: overlapping three-seat requests, asked for in opposite orders
-// (A5–A7, A7–A5, A7–A9, A9–A7), 24 at the same moment, for 40 rounds. Seats
-// are locked in seat_id order whatever order a request lists them in, so two
-// requests can never wait for each other in a circle: no deadlock. Every
-// request contains A7, so each round has exactly one winner. The winner gets
-// all three of its seats; every other request gets none of its seats (no
-// partial hold) and is told exactly which of its seats the winner took.
+// Edge case E2: overlapping three-seat requests, listed in opposite orders
+// (A5–A7, A7–A5, A7–A9, A9–A7), 24 at the same moment, for 40 rounds. The ids
+// reach PostgreSQL as one array, so their order in the request never decides
+// the lock order; ORDER BY seat_id in HoldSeats does. The test checks the
+// outcome: no deadlock or other error, and since every request contains A7,
+// exactly one winner per round, holding all three of its seats, while every
+// other request holds none of its seats (no partial hold) and is told
+// exactly which of its seats the winner took.
 func TestHoldSeats_OverlappingRequestsInOppositeOrders_OneWinsWholeNoDeadlock_Concurrent(t *testing.T) {
 	service := newService(t, testHoldSeconds)
 	theatreID := newTheatre(t, 1, 10)
