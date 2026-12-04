@@ -81,9 +81,11 @@ export function TimeUp({ hold }: TimeUpProps) {
 
   // Shown twice, in the dialog and in the notice. Only one of them can be
   // used at a time: while the dialog is open, the page behind it is inert.
+  // While "Hold them again" runs, the link waits too: the new hold would
+  // otherwise open its checkout after the seat map had already opened.
   const actions = (
     <>
-      <ButtonLink to={`/shows/${showId}`} replace variant="secondary">
+      <ButtonLink to={`/shows/${showId}`} replace variant="secondary" disabled={createHold.isPending}>
         Back to seat map
       </ButtonLink>
       {canHoldAgain && (

@@ -99,7 +99,10 @@ export function LiveHoldBanner({ showId }: LiveHoldBannerProps) {
         tone="warn"
         actions={
           <>
-            <ButtonLink to={`/checkout/${hold.id}`}>Continue to checkout</ButtonLink>
+            {/* Not while "Release seats" runs: the checkout would open on a hold that is going away. */}
+            <ButtonLink to={`/checkout/${hold.id}`} disabled={releaseHold.isPending}>
+              Continue to checkout
+            </ButtonLink>
             <Button variant="secondary" pending={releaseHold.isPending} onClick={release}>
               Release seats
             </Button>
