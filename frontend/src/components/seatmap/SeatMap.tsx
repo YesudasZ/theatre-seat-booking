@@ -73,7 +73,9 @@ export function SeatMap({
     freeSeats[0]
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (!arrowKeys.includes(event.key)) {
+    // A started show has no seat to move to: the arrow keys keep their usual
+    // job and scroll a hall that is wider than the screen.
+    if (!interactive || !arrowKeys.includes(event.key)) {
       return
     }
     // The arrow keys would scroll the page as well.
@@ -93,55 +95,66 @@ export function SeatMap({
 
   return (
     <div className="rounded-2xl bg-hall p-4 text-seat-text sm:p-6">
-      <ScreenArc />
-
       {/* The vertical padding leaves room for the focus outline and the ring of
           the first and last rows: a box that scrolls sideways also cuts off
           whatever sticks out at its top and bottom. */}
-      <div className="@container mt-4 overflow-x-auto overscroll-x-contain py-2">
-        {/* w-max with mx-auto centres a grid that fits. A grid that is wider
-            than the box starts at its left edge, so all of it can be scrolled to. */}
-        <div
-          ref={ref}
-          role="group"
-          // Not a stop for the Tab key, but the page can put focus here.
-          tabIndex={-1}
-          aria-label={
-            interactive
-              ? 'Seat map. The screen is at the top. Arrow keys move between free seats.'
-              : 'Seat map. The screen is at the top.'
-          }
-          onKeyDown={handleKeyDown}
-          className="mx-auto grid w-max gap-x-[6px] gap-y-2"
-          style={{
-            gridTemplateColumns: `30px repeat(${columnCount}, ${cellSize}) 30px`,
-            gridTemplateRows: `repeat(${rowCount}, ${cellSize})`,
-          }}
-        >
-          {[...rowLetters].map(([gridRow, letter]) => (
-            <Fragment key={gridRow}>
-              <RowLetter gridRow={gridRow} gridColumn={1} letter={letter} />
-              <RowLetter gridRow={gridRow} gridColumn={columnCount + 2} letter={letter} />
-            </Fragment>
-          ))}
+      <div className="@container overflow-x-auto overscroll-x-contain py-2">
+        {/* The screen scrolls with the seats, so it stays centred over the hall
+            even when the hall is wider than a phone. This box is as wide as the
+            grid, or as the scrolling box when the grid is narrower. */}
+        <div className="mx-auto w-max min-w-full">
+          {/* w-0 min-w-full: the screen takes the width the grid gives it, and
+              never makes the box wider by itself. */}
+          <div className="w-0 min-w-full">
+            <ScreenArc />
+          </div>
+          {/* w-max with mx-auto centres a grid that fits. A grid that is wider
+              than the box starts at its left edge, so all of it can be scrolled to. */}
+          <div
+            ref={ref}
+            role="group"
+            // Not a stop for the Tab key while the seats are (one of them is),
+            // but the page can put focus here. Once the show has started no seat
+            // is a button, so the hall itself takes the Tab stop: the keyboard
+            // can then scroll a hall that is wider than the screen.
+            tabIndex={interactive ? -1 : 0}
+            aria-label={
+              interactive
+                ? 'Seat map. The screen is at the top. Arrow keys move between free seats.'
+                : 'Seat map. The screen is at the top.'
+            }
+            onKeyDown={handleKeyDown}
+            className="mx-auto mt-4 grid w-max gap-x-[6px] gap-y-2"
+            style={{
+              gridTemplateColumns: `30px repeat(${columnCount}, ${cellSize}) 30px`,
+              gridTemplateRows: `repeat(${rowCount}, ${cellSize})`,
+            }}
+          >
+            {[...rowLetters].map(([gridRow, letter]) => (
+              <Fragment key={gridRow}>
+                <RowLetter gridRow={gridRow} gridColumn={1} letter={letter} />
+                <RowLetter gridRow={gridRow} gridColumn={columnCount + 2} letter={letter} />
+              </Fragment>
+            ))}
 
-          {seats.map((seat) => (
-            <Seat
-              key={seat.id}
-              seat={seat}
-              selected={interactive && selected.has(seat.id)}
-              heldByYou={ownHeld.has(seat.id)}
-              interactive={interactive}
-              tabbable={seat.id === tabSeat?.id}
-              onToggle={onToggleSeat}
-              onFocus={setLastFocusedSeatId}
-            />
-          ))}
+            {seats.map((seat) => (
+              <Seat
+                key={seat.id}
+                seat={seat}
+                selected={interactive && selected.has(seat.id)}
+                heldByYou={ownHeld.has(seat.id)}
+                interactive={interactive}
+                tabbable={seat.id === tabSeat?.id}
+                onToggle={onToggleSeat}
+                onFocus={setLastFocusedSeatId}
+              />
+            ))}
 
-          {/* After the seats, so each ring is drawn on top of its seat. */}
-          {flashingSeats.map((seat) => (
-            <ConflictRing key={seat.id} seat={seat} />
-          ))}
+            {/* After the seats, so each ring is drawn on top of its seat. */}
+            {flashingSeats.map((seat) => (
+              <ConflictRing key={seat.id} seat={seat} />
+            ))}
+          </div>
         </div>
       </div>
 
