@@ -59,7 +59,7 @@ export function messageFor(error: unknown, options: MessageOptions = {}): string
     case 'SHOW_STARTED':
       return options.action === 'cancel'
         ? "This show has already started, so the booking can't be cancelled."
-        : 'This show has already started. Booking is closed.'
+        : showStartedText
     case 'SHOW_OVERLAP':
       return showOverlapText(error.overlaps)
     case 'VALIDATION_FAILED': {
@@ -136,6 +136,10 @@ export const noShowsOnDayText = 'No shows on this day.'
 export const soldOutText = 'Sold out'
 // Why a sold-out show cannot be chosen: on its showtime chip and on its seat page.
 export const soldOutReasonText = 'Every seat is booked or held right now.'
+
+// A hold or a confirm for a show that has started, refused by the API or seen
+// at checkout before trying.
+export const showStartedText = 'This show has already started. Booking is closed.'
 
 // The banner on the seat page of a show that has started.
 export const showStartedBannerText = 'This show has started — booking is closed.'

@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { ApiError } from '../../api/client.ts'
 import { useCreateBooking, useReleaseHold } from '../../api/queries.ts'
 import type { Hold } from '../../api/types.ts'
-import { fieldMessage, messageFor, showStartedBannerText } from '../../lib/messages.ts'
+import { fieldMessage, messageFor, showStartedText } from '../../lib/messages.ts'
 import { clearSavedHoldId, savePhone } from '../../lib/storage.ts'
 import { ButtonLink } from '../ButtonLink.tsx'
 import { CheckoutForm, type CustomerDetails, type FieldErrors } from './CheckoutForm.tsx'
@@ -166,7 +166,7 @@ function whyClosed(hold: Hold, refusal: ApiError | null): string | null {
     return 'hold_id' in refusal.fields ? fieldMessage('hold_id') : messageFor(refusal, { action: 'confirm' })
   }
   if (hold.show.started) {
-    return showStartedBannerText
+    return showStartedText
   }
   return null
 }
