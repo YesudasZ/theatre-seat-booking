@@ -12,7 +12,7 @@ import (
 )
 
 // seatsPerDemoBooking is how many seats one demo booking takes when a show is
-// filled up. Small, so it stays under any sensible MAX_SEATS_PER_BOOKING.
+// filled up, unless MAX_SEATS_PER_BOOKING is lower: then that limit is used.
 const seatsPerDemoBooking = 4
 
 // demoBooking describes bookings the demo makes on one show. Either seatCount
@@ -61,7 +61,10 @@ func demoBookings() []demoBooking {
 // seedBookings makes the demo bookings through the booking service: hold,
 // then confirm, exactly like a user. So the demo data follows every booking
 // rule, and the seed has no booking SQL of its own.
-func seedBookings(ctx context.Context, pool *pgxpool.Pool, service *booking.Service, timezone string) error {
+func seedBookings(ctx context.Context, pool *pgxpool.Pool, service *booking.Service, timezone string, maxSeatsPerBooking int) error {
+	// A group larger than the API's limit would be refused (TOO_MANY_SEATS)
+	// and stop the first start.
+	groupSize := min(seatsPerDemoBooking, maxSeatsPerBooking)
 	bookingsMade := 0
 	for _, demo := range demoBookings() {
 		showID, err := findShow(ctx, pool, timezone, demo)
@@ -73,9 +76,9 @@ func seedBookings(ctx context.Context, pool *pgxpool.Pool, service *booking.Serv
 			return err
 		}
 
-		// Booked in groups of at most seatsPerDemoBooking seats.
-		for start := 0; start < len(seatIDs); start += seatsPerDemoBooking {
-			end := min(start+seatsPerDemoBooking, len(seatIDs))
+		// Booked in groups of at most groupSize seats.
+		for start := 0; start < len(seatIDs); start += groupSize {
+			end := min(start+groupSize, len(seatIDs))
 			hold, err := service.HoldSeats(ctx, showID, seatIDs[start:end])
 			if err != nil {
 				return fmt.Errorf("hold demo seats on show %d: %w", showID, err)

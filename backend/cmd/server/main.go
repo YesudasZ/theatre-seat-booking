@@ -90,7 +90,7 @@ func run() error {
 
 	// The demo data comes after the migrations, because it needs the tables.
 	if settings.SeedDemoData {
-		err = seed.Seed(ctx, pool, service, settings.AppTimezone)
+		err = seed.Seed(ctx, pool, service, settings.AppTimezone, settings.MaxSeatsPerBooking)
 		if err != nil {
 			return fmt.Errorf("seed demo data: %w", err)
 		}
