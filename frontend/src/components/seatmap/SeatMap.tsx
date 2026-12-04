@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, type Ref } from 'react'
 // Called SeatData here, because Seat is the seat component.
 import type { Seat as SeatData } from '../../api/types.ts'
 import { ConflictRing } from './ConflictRing.tsx'
@@ -19,13 +19,23 @@ type SeatMapProps = {
   interactive: boolean
   // Adds or removes a seat. Returns true only when the seat was added.
   onToggleSeat: (seat: SeatData) => boolean
+  // The seat group, for the page to put focus on (see SeatPage).
+  ref?: Ref<HTMLDivElement>
 }
 
 // The dark hall: the screen at the top, the seats, and the legend under them.
 // Every seat is placed by the API's grid_row and grid_col, so a hall of any
 // shape draws itself. A column or row that no seat uses stays empty: that gap
 // is an aisle.
-export function SeatMap({ seats, selectedSeatIds, ownHeldSeatIds, flashingSeatIds, interactive, onToggleSeat }: SeatMapProps) {
+export function SeatMap({
+  seats,
+  selectedSeatIds,
+  ownHeldSeatIds,
+  flashingSeatIds,
+  interactive,
+  onToggleSeat,
+  ref,
+}: SeatMapProps) {
   // The hall is as wide and as deep as its furthest seat.
   const columnCount = seats.reduce((widest, seat) => Math.max(widest, seat.grid_col), 1)
   const rowCount = seats.reduce((deepest, seat) => Math.max(deepest, seat.grid_row), 1)
@@ -61,7 +71,10 @@ export function SeatMap({ seats, selectedSeatIds, ownHeldSeatIds, flashingSeatId
         {/* w-max with mx-auto centres a grid that fits. A grid that is wider
             than the box starts at its left edge, so all of it can be scrolled to. */}
         <div
+          ref={ref}
           role="group"
+          // Not a stop for the Tab key, but the page can put focus here.
+          tabIndex={-1}
           aria-label="Seat map. The screen is at the top."
           className="mx-auto grid w-max gap-x-[6px] gap-y-2"
           style={{

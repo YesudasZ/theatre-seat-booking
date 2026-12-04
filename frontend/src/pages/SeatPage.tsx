@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ApiError } from '../api/client.ts'
@@ -123,6 +123,7 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
   )
   // Seats the API just refused, ringed for about a second.
   const [flashingSeatIds, setFlashingSeatIds] = useState<number[]>([])
+  const seatMapRef = useRef<HTMLDivElement>(null)
   // Read out by screen readers after each tap: "A5 selected. 2 seats selected."
   const [announcement, setAnnouncement] = useState('')
   // The seats array the selection was last checked against (see below).
@@ -225,15 +226,24 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
         // When the API refused, the hook has already asked for a fresh map;
         // it arrives a moment after this runs.
         onError: (error) => {
+          let seatsLeft = seatIds
           if (error instanceof ApiError && error.code === 'SEATS_UNAVAILABLE') {
             // The refused seats leave the selection and flash; the other seats stay selected.
             const refusedIds = error.seats.map((seat) => seat.id)
+            seatsLeft = seatIds.filter((id) => !refusedIds.includes(id))
             setSelectedSeatIds((current) => current.filter((id) => !refusedIds.includes(id)))
             setFlashingSeatIds(refusedIds)
           }
           if (error instanceof ApiError && (error.code === 'INVALID_SEATS' || error.code === 'DUPLICATE_SEATS')) {
             // The message asks the user to pick again, so the selection starts empty.
+            seatsLeft = []
             setSelectedSeatIds([])
+          }
+          // With no seat left the Hold button turns disabled, and the browser
+          // takes keyboard focus away from it. Focus goes to the map instead,
+          // where the next seat is chosen.
+          if (seatsLeft.length === 0) {
+            seatMapRef.current?.focus()
           }
           toast.error(messageFor(error, { action: 'hold', requestedSeats: seatIds.length, maxSeats }))
         },
@@ -270,6 +280,7 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
           a wide hall scrolls inside its panel instead of widening the page. */}
       <div className={bookable ? 'mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8' : 'mt-6'}>
         <SeatMap
+          ref={seatMapRef}
           seats={seats}
           selectedSeatIds={selectedSeatIds}
           ownHeldSeatIds={ownHeldSeatIds}
