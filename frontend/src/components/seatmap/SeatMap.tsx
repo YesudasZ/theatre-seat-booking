@@ -11,6 +11,8 @@ type SeatMapProps = {
   // each row: the order in which Tab moves through them.
   seats: SeatData[]
   selectedSeatIds: number[]
+  // The seats of this tab's own live hold, if it has one.
+  ownHeldSeatIds: number[]
   // Seats the API just refused: each gets a pulsing ring for a moment.
   flashingSeatIds: number[]
   // False once the show has started: then no seat can be chosen.
@@ -23,7 +25,7 @@ type SeatMapProps = {
 // Every seat is placed by the API's grid_row and grid_col, so a hall of any
 // shape draws itself. A column or row that no seat uses stays empty: that gap
 // is an aisle.
-export function SeatMap({ seats, selectedSeatIds, flashingSeatIds, interactive, onToggleSeat }: SeatMapProps) {
+export function SeatMap({ seats, selectedSeatIds, ownHeldSeatIds, flashingSeatIds, interactive, onToggleSeat }: SeatMapProps) {
   // The hall is as wide and as deep as its furthest seat.
   const columnCount = seats.reduce((widest, seat) => Math.max(widest, seat.grid_col), 1)
   const rowCount = seats.reduce((deepest, seat) => Math.max(deepest, seat.grid_row), 1)
@@ -45,6 +47,7 @@ export function SeatMap({ seats, selectedSeatIds, flashingSeatIds, interactive, 
   }
 
   const selected = new Set(selectedSeatIds)
+  const ownHeld = new Set(ownHeldSeatIds)
   const flashingSeats = seats.filter((seat) => flashingSeatIds.includes(seat.id))
 
   return (
@@ -78,6 +81,7 @@ export function SeatMap({ seats, selectedSeatIds, flashingSeatIds, interactive, 
               key={seat.id}
               seat={seat}
               selected={interactive && selected.has(seat.id)}
+              heldByYou={ownHeld.has(seat.id)}
               interactive={interactive}
               onToggle={onToggleSeat}
             />

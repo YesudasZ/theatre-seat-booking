@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ApiError } from '../api/client.ts'
-import { useCreateHold, useSeatMap } from '../api/queries.ts'
+import { useCreateHold, useHold, useSeatMap } from '../api/queries.ts'
 import type { Seat, SeatMapResponse } from '../api/types.ts'
 import { Banner } from '../components/Banner.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
@@ -21,7 +21,7 @@ import {
   showStartedBannerText,
   tooManySeatsText,
 } from '../lib/messages.ts'
-import { saveHoldId } from '../lib/storage.ts'
+import { getSavedHoldId, saveHoldId } from '../lib/storage.ts'
 import { formatTime } from '../lib/time.ts'
 import { NotFoundPage } from './NotFoundPage.tsx'
 
@@ -129,6 +129,14 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
   const [checkedSeats, setCheckedSeats] = useState(seats)
   // The labels of the seats the last check took out of the selection, for the message.
   const [takenLabels, setTakenLabels] = useState<string[] | null>(null)
+
+  // The seats of the hold this tab saved for the show, while it runs (after the
+  // browser's Back button on the checkout page, for example). The live-hold
+  // banner asks for the same hold, so this is no extra request. The map labels
+  // these seats "held by you" instead of "held by another customer".
+  const [savedHoldId] = useState(() => getSavedHoldId(showId))
+  const savedHold = useHold(savedHoldId).data?.hold
+  const ownHeldSeatIds = savedHold?.status === 'active' ? savedHold.seats.map((seat) => seat.id) : []
 
   // From the moment the hold request is sent until the checkout page opens.
   // After a success the seats are this user's own hold: a refresh in that
@@ -264,6 +272,7 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
         <SeatMap
           seats={seats}
           selectedSeatIds={selectedSeatIds}
+          ownHeldSeatIds={ownHeldSeatIds}
           flashingSeatIds={flashingSeatIds}
           interactive={bookable}
           onToggleSeat={toggleSeat}
