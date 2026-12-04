@@ -184,25 +184,28 @@ export const invalidDateTimeText = 'Enter a valid date and time.'
 
 // ---------- Helpers
 
-// The words depend on who has the seats, and on whether the user asked for more
-// seats than were taken.
+// The words depend on whether the user asked for more seats than were taken,
+// and then on who has the seats.
 function seatsUnavailableText(seats: ConflictSeat[], requestedSeats: number | undefined): string {
   if (seats.length === 0) {
     return "Some of the seats you picked were just taken. We've updated the map — please pick others."
   }
   const labels = seatList.format(seats.map((seat) => seat.label))
   const one = seats.length === 1
+  // Only some of the requested seats were taken (E2). This comes first: the
+  // winner of a race always holds the seats before booking them, so a seat
+  // lost in a race is "held", and the user most needs to know that the rest
+  // of the selection is still there.
+  if (requestedSeats !== undefined && requestedSeats > seats.length) {
+    return one
+      ? `${labels} was just taken. Your other seats are still selected.`
+      : `${labels} were just taken. Your other seats are still selected.`
+  }
   // Held, not booked: someone else is checking out and may still let them go.
   if (seats.every((seat) => seat.status === 'held')) {
     return one
       ? `Someone is checking out seat ${labels} right now. It may free up in a few minutes.`
       : `Someone is checking out seats ${labels} right now. They may free up in a few minutes.`
-  }
-  // Only some of the requested seats were taken.
-  if (requestedSeats !== undefined && requestedSeats > seats.length) {
-    return one
-      ? `${labels} was just taken. Your other seats are still selected.`
-      : `${labels} were just taken. Your other seats are still selected.`
   }
   return one
     ? `Seat ${labels} was just taken. We've updated the map — please pick another.`
