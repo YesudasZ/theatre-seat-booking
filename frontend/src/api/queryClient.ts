@@ -12,8 +12,10 @@ export const queryClient = new QueryClient({
       networkMode: 'always',
       // A failed connection is tried twice more. An answer from the API is not
       // retried: a 404 or a 409 does not change by asking again, and three
-      // silent retries would only delay the message.
-      retry: (failureCount, error) => !(error instanceof ApiError) && failureCount < 2,
+      // silent retries would only delay the message. Nor is a request that ran
+      // out of time (10 seconds, see client.ts): three of those would keep the
+      // page loading for over half a minute before it says anything.
+      retry: (failureCount, error) => !(error instanceof ApiError) && !isTimeout(error) && failureCount < 2,
     },
     mutations: {
       // Same reason as for queries: the API is local.
@@ -21,3 +23,8 @@ export const queryClient = new QueryClient({
     },
   },
 })
+
+// fetch rejects with this DOMException when AbortSignal.timeout ends the request.
+function isTimeout(error: unknown): boolean {
+  return error instanceof DOMException && error.name === 'TimeoutError'
+}
