@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { centreInRow } from '../../lib/scroll.ts'
 import { dayParts } from '../../lib/time.ts'
 
 type DateStripProps = {
@@ -15,18 +16,12 @@ export function DateStrip({ days, selectedDay, onSelectDay }: DateStripProps) {
   const stripRef = useRef<HTMLDivElement>(null)
 
   // A day chosen through the address (?date=…) can be off to the right on a
-  // phone. Bring it into the middle of the row. Only the row scrolls, never the
-  // page, and a day that is already in view stays where it is.
+  // phone. Bring it into the middle of the row.
   useEffect(() => {
     const strip = stripRef.current
     const chosen = strip?.querySelector('[aria-pressed="true"]')
-    if (!strip || !chosen) {
-      return
-    }
-    const stripBox = strip.getBoundingClientRect()
-    const chosenBox = chosen.getBoundingClientRect()
-    if (chosenBox.left < stripBox.left || chosenBox.right > stripBox.right) {
-      strip.scrollLeft += chosenBox.left - stripBox.left - (stripBox.width - chosenBox.width) / 2
+    if (strip && chosen) {
+      centreInRow(strip, chosen)
     }
   }, [selectedDay])
 
