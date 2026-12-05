@@ -149,7 +149,8 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
   const savedHold = useHold(savedHoldId).data?.hold
   const ownHeldSeatIds = savedHold?.status === 'active' ? savedHold.seats.map((seat) => seat.id) : []
 
-  // From the moment the hold request is sent until the checkout page opens.
+  // From the first render after the hold request is sent until the checkout
+  // page opens.
   // After a success the seats are this user's own hold: a refresh in that
   // short time shows them as held, and that must not count as "taken".
   const holdInFlight = createHold.isPending || createHold.isSuccess

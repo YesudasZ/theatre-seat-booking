@@ -5,7 +5,8 @@ import { buttonBase, buttonDisabled, buttonVariants, type ButtonVariant } from '
 type ButtonProps = ComponentProps<'button'> & {
   variant?: ButtonVariant
   // True while the request this button started is running: shows a spinner and
-  // blocks a second click.
+  // blocks later clicks. It arrives with the parent's next render, a few
+  // milliseconds after the click.
   pending?: boolean
 }
 
@@ -33,8 +34,9 @@ export function Button({
 
   // A pending button is not made disabled: the browser takes keyboard focus
   // away from a disabled button, and a keyboard user would lose their place on
-  // the page. So the second click is stopped here instead. That includes Enter
-  // in a form's input, which the browser turns into a click on the submit button.
+  // the page. So later clicks are stopped here instead, once pending has
+  // arrived. That includes Enter in a form's input, which the browser turns
+  // into a click on the submit button.
   function handleClick(event: MouseEvent<HTMLButtonElement>) {
     if (pending) {
       event.preventDefault()
