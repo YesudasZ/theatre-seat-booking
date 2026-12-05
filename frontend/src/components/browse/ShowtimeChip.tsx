@@ -41,7 +41,8 @@ export function ShowtimeChip({ show }: { show: TheatreShow }) {
   return (
     <Link
       to={`/shows/${show.id}`}
-      className={`${chipShape} transition-colors ${
+      // relative: the availability bar is placed against the chip's bottom edge.
+      className={`relative ${chipShape} transition-colors ${
         fillingFast ? `${fillingFastLook} hover:border-warn` : `${availableLook} hover:border-accent hover:bg-accent-soft`
       }`}
     >
@@ -49,6 +50,8 @@ export function ShowtimeChip({ show }: { show: TheatreShow }) {
       <span className={`text-[0.8125rem]/5 font-medium ${fillingFast ? 'text-warn' : 'text-accent-strong'}`}>
         {fillingFast ? `Filling fast · ${show.available_seats} left` : `${show.available_seats} left`}
       </span>
+      {/* total_seats is above 0 here: this show has at least one free seat. */}
+      <AvailabilityBar share={show.available_seats / show.total_seats} fillingFast={fillingFast} />
     </Link>
   )
 }
@@ -70,5 +73,28 @@ function LegendItem({ look, label }: { look: string; label: string }) {
       <span aria-hidden="true" className={`size-3.5 rounded-sm border ${look}`} />
       {label}
     </li>
+  )
+}
+
+type AvailabilityBarProps = {
+  // The share of the seats still free, from 0 (none) to 1 (all).
+  share: number
+  // The chip's own rule: the bar takes the warn tone, like the chip.
+  fillingFast: boolean
+}
+
+// A thin bar near the bottom of a bookable chip. The pale track stands for all
+// the seats and the solid part for the free ones, so the bar shortens as the
+// show fills up. Decoration only (aria-hidden): the chip already says the
+// number in words. It keeps 8 px from the chip's sides (inset-x-2), clear of the
+// rounded corners, so even one free seat in a big hall still shows a sliver.
+function AvailabilityBar({ share, fillingFast }: AvailabilityBarProps) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`absolute inset-x-2 bottom-1 h-[3px] overflow-hidden rounded-full ${fillingFast ? 'bg-warn/20' : 'bg-accent/15'}`}
+    >
+      <span className={`block h-full ${fillingFast ? 'bg-warn' : 'bg-accent'}`} style={{ width: `${share * 100}%` }} />
+    </span>
   )
 }
