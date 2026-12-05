@@ -20,11 +20,10 @@ import (
 // goose_db_version. It runs a file and writes that file's row into the table
 // in one transaction, so a file that fails half-way leaves nothing behind.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
-	// goose does not know pgx. It talks to a database through database/sql,
-	// the general database interface of the standard library. OpenDBFromPool
-	// builds such a handle on top of our pool: every connection goose uses is
-	// borrowed from the pool and given back, so no second set of connections
-	// is opened.
+	// goose does not know pgx. It talks to a database through database/sql.
+	// OpenDBFromPool builds such a handle on top of our pool: every connection
+	// goose uses is borrowed from the pool and given back, so no second set of
+	// connections is opened.
 	sqlDatabase := stdlib.OpenDBFromPool(pool)
 	// Closing the handle does not close the pool. It stops the background
 	// goroutine that database/sql starts for every handle it opens.
