@@ -19,8 +19,7 @@ import (
 // cannot be read) is answered by the booking package with 422 or 409 and a
 // code the page has a message for.
 
-// createHoldRequest is the body of POST /api/shows/{showID}/holds. A json tag
-// names the JSON key a field is read from.
+// createHoldRequest is the body of POST /api/shows/{showID}/holds.
 type createHoldRequest struct {
 	SeatIDs []int64 `json:"seat_ids"`
 }
@@ -45,8 +44,7 @@ func (h *handlers) createHold(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// 201 Created: HTTP names the address of a new resource in the Location
-	// header, here GET /api/holds/{id}. A header must be set before writeJSON:
-	// that sends the status and the headers, and a header set later is lost.
+	// header, here GET /api/holds/{id}.
 	w.Header().Set("Location", "/api/holds/"+hold.ID)
 	writeJSON(w, http.StatusCreated, map[string]any{"hold": hold})
 }
@@ -177,7 +175,6 @@ func (h *handlers) createShow(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	// %d writes the id as text: + in Go joins only strings.
 	w.Header().Set("Location", fmt.Sprintf("/api/shows/%d", show.ID))
 	writeJSON(w, http.StatusCreated, map[string]any{"show": show})
 }
