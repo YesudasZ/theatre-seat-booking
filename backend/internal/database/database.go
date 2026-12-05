@@ -18,7 +18,8 @@ const (
 	maxConnectAttempts = 30
 	// One attempt may take this long at most. Without a limit, a database that
 	// accepts the connection but never answers would hold a single attempt for
-	// two minutes (a limit pgx sets by itself) and print nothing meanwhile.
+	// two minutes (pgxpool's default for a new connection when no
+	// connect_timeout is set) and print nothing meanwhile.
 	attemptTimeout = 5 * time.Second
 	retryDelay     = 1 * time.Second
 )

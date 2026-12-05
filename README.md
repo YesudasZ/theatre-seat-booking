@@ -111,7 +111,7 @@ With the app running:
 bash backend/scripts/smoke.sh
 ```
 
-It sends real requests to http://localhost:8080 and prints one row per check: PASS, FAIL or SKIP, an edge-case number (E1 to E57, numbered as in [DECISIONS.md](DECISIONS.md), or API for a rule of the API that is not an edge case) and what it checks. The last line counts the rows. It exits with 1 when a row fails and with 2 when nothing answers. For another address, pass it as the first argument: `bash backend/scripts/smoke.sh http://localhost:9090`. It needs bash, curl, grep, sed, tr and date.
+It sends real requests to http://localhost:8080 and prints one row per check: PASS, FAIL or SKIP, an edge-case number (E1 to E57, numbered as in [DECISIONS.md](DECISIONS.md), or API for a rule of the API that is not an edge case) and what it checks. The last line counts the rows. It exits with 1 when a row fails and with 2 when nothing answers. For another address, pass it as the first argument: `bash backend/scripts/smoke.sh http://localhost:9090`. It needs bash, curl, grep, sed, tr, date, mktemp, sleep and rm.
 
 It needs one theatre and nothing else from the demo data. It adds its own shows, called "Smoke test" and a number, on a random day centuries ahead, and books seats with random phone numbers. These stay in the database, so the Admin page lists them.
 
