@@ -260,8 +260,8 @@ func (s *Service) cancelBookingInTransaction(ctx context.Context, reference, pho
 	if err != nil {
 		return fmt.Errorf("lock booking %s: %w", reference, err)
 	}
-	// The same answer as an unknown reference: whoever does not know the
-	// phone number cannot even learn that the booking exists.
+	// The same answer as an unknown reference, so a wrong phone number is not
+	// told apart from a wrong reference.
 	if bookingPhone != phone {
 		return bookingNotFound()
 	}
