@@ -11,6 +11,7 @@ import { SeatMap } from '../components/seatmap/SeatMap.tsx'
 import { SeatPageSkeleton } from '../components/seatmap/SeatPageSkeleton.tsx'
 import { seatCountText, seatLabel } from '../components/seatmap/seatText.ts'
 import { ShowHeader } from '../components/seatmap/ShowHeader.tsx'
+import { ShowtimeSwitcher } from '../components/seatmap/ShowtimeSwitcher.tsx'
 import { SummaryBar, SummaryPanel } from '../components/seatmap/SummaryPanel.tsx'
 import { usePageTitle } from '../components/usePageTitle.ts'
 import {
@@ -275,6 +276,10 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
           </Banner>
         </div>
       )}
+
+      {/* The film's other times that day, above the hall. It brings its own
+          margin and shows nothing when there is no other time to go to. */}
+      <ShowtimeSwitcher show={show} />
 
       {/* From 1024 px wide: the hall and a 320 px summary column side by side.
           minmax(0, 1fr) lets the hall column shrink below the grid's width, so

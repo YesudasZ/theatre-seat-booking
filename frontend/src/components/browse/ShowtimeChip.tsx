@@ -8,7 +8,8 @@ import { formatTime } from '../../lib/time.ts'
 // words, so colour is never the only sign.
 const availableLook = 'border-accent/40 bg-surface'
 const fillingFastLook = 'border-warn/40 bg-warn-soft'
-const closedLook = 'border-dashed border-ink-soft/40 bg-paper'
+// The seat page's showtime row uses the closed look too, for a sold-out show.
+export const closedLook = 'border-dashed border-ink-soft/40 bg-paper'
 
 const chipShape = 'flex min-w-[7.5rem] flex-col items-center rounded-lg border px-3 py-2 text-center'
 
