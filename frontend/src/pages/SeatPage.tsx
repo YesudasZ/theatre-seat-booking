@@ -121,6 +121,16 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
   const [selectedSeatIds, setSelectedSeatIds] = useState<number[]>(() =>
     preselectedSeatIds(location.state, seats, maxSeats),
   )
+  // The preselection is used once, then taken out of this page's history
+  // entry. Otherwise Back from the next checkout would select the same seats
+  // again: by then they are this user's own hold, the cached map from before
+  // that hold still shows them free, and its next refresh would call them
+  // "just taken".
+  useEffect(() => {
+    if (location.state !== null) {
+      void navigate(location.pathname, { replace: true, state: null })
+    }
+  }, [location.state, location.pathname, navigate])
   // Seats the API just refused, ringed for about a second.
   const [flashingSeatIds, setFlashingSeatIds] = useState<number[]>([])
   const seatMapRef = useRef<HTMLDivElement>(null)
@@ -321,12 +331,12 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
   )
 }
 
-// The checkout page's "Change seats" button comes back here with router state
-// { preselectSeatIds: number[] }, so the same seats start out selected. Only
-// seats that are free on the map just loaded are kept, up to the seat limit:
-// for example, Back from checkout can bring this state along while this user's
-// own hold still has those seats. The state comes from the browser's history,
-// so its shape is checked rather than trusted.
+// The checkout page comes back here with router state { preselectSeatIds:
+// number[] } after "Change seats" or a refused "Hold them again", so those
+// seats start out selected. Only seats that are free on the map are kept, up
+// to the seat limit. The state is used once (see the effect after the
+// selection). It comes from the browser's history, so its shape is checked
+// rather than trusted.
 function preselectedSeatIds(routerState: unknown, seats: Seat[], maxSeats: number): number[] {
   if (typeof routerState !== 'object' || routerState === null || !('preselectSeatIds' in routerState)) {
     return []
