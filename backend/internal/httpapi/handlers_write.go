@@ -95,8 +95,8 @@ func (h *handlers) createBooking(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	// The phone number goes back in full, unlike GET /api/bookings/{reference}:
-	// whoever sent this request has just typed it.
+	// The phone number goes back in full, unlike GET /api/bookings/{reference}.
+	// The hold id is the key: the API gives it only to whoever made the hold.
 	if !created {
 		// This hold was confirmed before: a double click, or a retry after the
 		// first answer was lost. Nothing new was created, so it is 200 with that
