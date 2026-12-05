@@ -29,6 +29,22 @@
   --color-seat-held: #F5A524;         /* held: dashed outline + stripes */
   --color-seat-selected: #2DD4BF;     /* yours: solid */
   --color-seat-selected-ink: #06281F;
+
+  /* The new ticket fades in and rises a little, once, right after the booking
+     is confirmed. Pages use it as motion-safe:animate-ticket-reveal, so it is
+     skipped when the system asks for less motion. */
+  --animate-ticket-reveal: ticket-reveal 400ms ease-out;
+
+  @keyframes ticket-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
 /* Tailwind's own base styles already give <html> the --font-sans family above. */

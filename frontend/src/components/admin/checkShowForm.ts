@@ -30,10 +30,11 @@ export function checkShowForm(values: ShowFormValues): ShowFormErrors {
     errors.movie_title = fieldMessage('movie_title')
   }
 
+  // Date and time make one start, so when both are empty one message covers
+  // both: it goes under the date, the first of the two.
   if (values.date === '') {
     errors.date = invalidDateTimeText
-  }
-  if (values.time === '') {
+  } else if (values.time === '') {
     errors.time = invalidDateTimeText
   }
   // Both are filled in but may still not make a real moment, for example in a

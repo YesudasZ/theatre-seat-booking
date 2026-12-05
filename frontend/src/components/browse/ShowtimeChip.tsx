@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import type { TheatreShow } from '../../api/types.ts'
-import { showStartedBannerText, soldOutText } from '../../lib/messages.ts'
+import { showStartedBannerText, soldOutReasonText, soldOutText } from '../../lib/messages.ts'
 import { formatTime } from '../../lib/time.ts'
 
 // The three looks a showtime can have. The legend below uses the same classes,
@@ -8,12 +8,10 @@ import { formatTime } from '../../lib/time.ts'
 // words, so colour is never the only sign.
 const availableLook = 'border-accent/40 bg-surface'
 const fillingFastLook = 'border-warn/40 bg-warn-soft'
-const closedLook = 'border-dashed border-ink-soft/40 bg-paper'
+// The seat page's showtime row uses the closed look too, for a sold-out show.
+export const closedLook = 'border-dashed border-ink-soft/40 bg-paper'
 
 const chipShape = 'flex min-w-[7.5rem] flex-col items-center rounded-lg border px-3 py-2 text-center'
-
-// Shown when the pointer rests on a sold-out chip, to say why it cannot be chosen.
-const soldOutReason = 'Every seat is booked or held right now.'
 
 // One showtime: the start time, and below it how many seats are left, or why
 // it cannot be booked.
@@ -29,7 +27,7 @@ export function ShowtimeChip({ show }: { show: TheatreShow }) {
   if (show.started || show.available_seats === 0) {
     return (
       <div
-        title={show.started ? showStartedBannerText : soldOutReason}
+        title={show.started ? showStartedBannerText : soldOutReasonText}
         className={`${chipShape} ${closedLook} cursor-not-allowed text-ink-soft`}
       >
         {time}
@@ -44,7 +42,8 @@ export function ShowtimeChip({ show }: { show: TheatreShow }) {
   return (
     <Link
       to={`/shows/${show.id}`}
-      className={`${chipShape} transition-colors ${
+      // relative: the availability bar is placed against the chip's bottom edge.
+      className={`relative ${chipShape} transition-colors ${
         fillingFast ? `${fillingFastLook} hover:border-warn` : `${availableLook} hover:border-accent hover:bg-accent-soft`
       }`}
     >
@@ -52,6 +51,8 @@ export function ShowtimeChip({ show }: { show: TheatreShow }) {
       <span className={`text-[0.8125rem]/5 font-medium ${fillingFast ? 'text-warn' : 'text-accent-strong'}`}>
         {fillingFast ? `Filling fast · ${show.available_seats} left` : `${show.available_seats} left`}
       </span>
+      {/* total_seats is above 0 here: this show has at least one free seat. */}
+      <AvailabilityBar share={show.available_seats / show.total_seats} fillingFast={fillingFast} />
     </Link>
   )
 }
@@ -73,5 +74,28 @@ function LegendItem({ look, label }: { look: string; label: string }) {
       <span aria-hidden="true" className={`size-3.5 rounded-sm border ${look}`} />
       {label}
     </li>
+  )
+}
+
+type AvailabilityBarProps = {
+  // The share of the seats still free, from 0 (none) to 1 (all).
+  share: number
+  // The chip's own rule: the bar takes the warn tone, like the chip.
+  fillingFast: boolean
+}
+
+// A thin bar near the bottom of a bookable chip. The pale track stands for all
+// the seats and the solid part for the free ones, so the bar shortens as the
+// show fills up. Decoration only (aria-hidden): the chip already says the
+// number in words. It keeps 8 px from the chip's sides (inset-x-2), clear of the
+// rounded corners, so even one free seat in a big hall still shows a sliver.
+function AvailabilityBar({ share, fillingFast }: AvailabilityBarProps) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`absolute inset-x-2 bottom-1 h-[3px] overflow-hidden rounded-full ${fillingFast ? 'bg-warn/20' : 'bg-accent/15'}`}
+    >
+      <span className={`block h-full ${fillingFast ? 'bg-warn' : 'bg-accent'}`} style={{ width: `${share * 100}%` }} />
+    </span>
   )
 }

@@ -51,7 +51,9 @@ export function PhoneLookupForm({ phoneInAddress, searching, onSearch }: PhoneLo
         prefixText="+91"
         type="tel"
         inputMode="numeric"
-        autoComplete="tel"
+        // "tel-national": the number without +91, which the prefix already shows.
+        autoComplete="tel-national"
+        aria-required
         // Phone keyboards label their Enter key "Search".
         enterKeyHint="search"
         value={value}

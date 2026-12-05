@@ -1,4 +1,5 @@
 import { Timer } from 'lucide-react'
+import { useState } from 'react'
 import { formatCountdown } from '../../lib/time.ts'
 
 // The countdown turns amber, then red, as the hold runs out.
@@ -17,6 +18,12 @@ type CountdownProps = {
 
 // "Seats held for 4:32" at the top of the checkout summary.
 export function Countdown({ secondsLeft }: CountdownProps) {
+  // Whether the checkout opened with more than a minute left. Only then does
+  // "One minute left" become true while the page is open. A checkout opened
+  // later, say with 20 seconds left, must not claim a minute; its timer and
+  // colour still show the time, and the time's-up dialog speaks for itself.
+  const [openedWithMoreThanAMinute] = useState(() => secondsLeft > announceAtSeconds)
+
   let tone = 'bg-paper text-ink'
   if (secondsLeft <= urgentAtSeconds) {
     tone = 'bg-danger-soft text-danger'
@@ -40,7 +47,7 @@ export function Countdown({ secondsLeft }: CountdownProps) {
       {/* Always in the page, even when empty: screen readers only read out
           changes to a live region that already existed. */}
       <p aria-live="polite" className="sr-only">
-        {secondsLeft <= announceAtSeconds ? announcement : ''}
+        {openedWithMoreThanAMinute && secondsLeft <= announceAtSeconds ? announcement : ''}
       </p>
     </div>
   )

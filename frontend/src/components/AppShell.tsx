@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router'
 
 // NavLink sets aria-current="page" on its own when its link points at the
 // page being shown. These classes make that visible as well: an underline
@@ -15,6 +16,25 @@ function navLinkClass({ isActive }: { isActive: boolean }) {
 // The side padding sits outside the 1120 px box, so content is 1120 px wide on
 // a laptop and still has 16 px of air on a 375 px phone.
 export function AppShell() {
+  const { pathname } = useLocation()
+  const mainRef = useRef<HTMLElement>(null)
+  // The path focus was last moved for. It starts as the first page's path, so
+  // opening the app moves nothing.
+  const focusedPathRef = useRef(pathname)
+
+  // A new page replaces the old one, and with it the link or button that had
+  // focus. Focus then moves to <main>, so a keyboard user carries on from the
+  // top of the new page and a screen reader says where they are. A change of
+  // the query string alone (the day on the shows page) keeps its focus.
+  useEffect(() => {
+    if (focusedPathRef.current === pathname) {
+      return
+    }
+    focusedPathRef.current = pathname
+    // preventScroll: ScrollRestoration decides where the page is scrolled.
+    mainRef.current?.focus({ preventScroll: true })
+  }, [pathname])
+
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="border-b border-line px-4 sm:px-6">
@@ -33,7 +53,9 @@ export function AppShell() {
         </div>
       </header>
 
-      <main className="flex-1 px-4 py-8 sm:px-6 sm:py-10">
+      {/* tabIndex={-1}: not a stop for the Tab key, but focus can be put here. No
+          outline: <main> is not a control, and the focus only marks the place. */}
+      <main ref={mainRef} tabIndex={-1} className="flex-1 px-4 py-8 outline-none sm:px-6 sm:py-10">
         <div className="mx-auto max-w-[1120px]">
           <Outlet />
         </div>

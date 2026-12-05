@@ -85,6 +85,10 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
     method,
     headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
+    // Give up after 10 seconds. When the API is down, nginx can take up to a
+    // minute to answer 502; until then the page would show no problem at all.
+    // A timeout is a plain error, so it reads as "can't reach the server".
+    signal: AbortSignal.timeout(10_000),
   })
 
   if (!response.ok) {

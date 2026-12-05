@@ -8,7 +8,7 @@ import { formatCountdown, formatTime } from './time.ts'
 
 // Where an error happened, for the codes whose words depend on it.
 export type MessageOptions = {
-  action?: 'hold' | 'confirm' | 'release' | 'cancel' | 'lookup' | 'create-show'
+  action?: 'hold' | 'confirm' | 'release' | 'cancel' | 'create-show'
   // How many seats the user asked for, to tell "all taken" from "some taken".
   requestedSeats?: number
   // The seat limit from the seat map (limits.max_seats_per_booking), for TOO_MANY_SEATS.
@@ -34,8 +34,9 @@ export const pageNotFoundText = "We couldn't find that page."
 export const theatreNotFoundText = "We couldn't find that theatre."
 export const showNotFoundText = "We couldn't find that show."
 export const bookingNotFoundText = "We couldn't find that booking."
-// Also for a hold that was released: there is nothing left to check out.
 export const checkoutNotFoundText = "We couldn't find that checkout session. Please pick your seats again."
+// A checkout whose hold was released ("Change seats", or "Release seats" in another tab).
+export const holdReleasedText = 'This hold was released.'
 
 // Whether a failed page load means "nothing at this address": 404 for an unknown
 // id, or 400 because the id in the address is not even a number or a UUID. Use it
@@ -58,7 +59,7 @@ export function messageFor(error: unknown, options: MessageOptions = {}): string
     case 'SHOW_STARTED':
       return options.action === 'cancel'
         ? "This show has already started, so the booking can't be cancelled."
-        : 'This show has already started. Booking is closed.'
+        : showStartedText
     case 'SHOW_OVERLAP':
       return showOverlapText(error.overlaps)
     case 'VALIDATION_FAILED': {
@@ -133,6 +134,12 @@ export const noShowsOnDayText = 'No shows on this day.'
 
 // The label of a showtime that has no free seat left.
 export const soldOutText = 'Sold out'
+// Why a sold-out show cannot be chosen: on its showtime chip and on its seat page.
+export const soldOutReasonText = 'Every seat is booked or held right now.'
+
+// A hold or a confirm for a show that has started, refused by the API or seen
+// at checkout before trying.
+export const showStartedText = 'This show has already started. Booking is closed.'
 
 // The banner on the seat page of a show that has started.
 export const showStartedBannerText = 'This show has started — booking is closed.'
@@ -184,25 +191,28 @@ export const invalidDateTimeText = 'Enter a valid date and time.'
 
 // ---------- Helpers
 
-// The words depend on who has the seats, and on whether the user asked for more
-// seats than were taken.
+// The words depend on whether the user asked for more seats than were taken,
+// and then on who has the seats.
 function seatsUnavailableText(seats: ConflictSeat[], requestedSeats: number | undefined): string {
   if (seats.length === 0) {
     return "Some of the seats you picked were just taken. We've updated the map — please pick others."
   }
   const labels = seatList.format(seats.map((seat) => seat.label))
   const one = seats.length === 1
+  // Only some of the requested seats were taken (E2). This comes first: the
+  // winner of a race always holds the seats before booking them, so a seat
+  // lost in a race is "held", and the user most needs to know that the rest
+  // of the selection is still there.
+  if (requestedSeats !== undefined && requestedSeats > seats.length) {
+    return one
+      ? `${labels} was just taken. Your other seats are still selected.`
+      : `${labels} were just taken. Your other seats are still selected.`
+  }
   // Held, not booked: someone else is checking out and may still let them go.
   if (seats.every((seat) => seat.status === 'held')) {
     return one
       ? `Someone is checking out seat ${labels} right now. It may free up in a few minutes.`
       : `Someone is checking out seats ${labels} right now. They may free up in a few minutes.`
-  }
-  // Only some of the requested seats were taken.
-  if (requestedSeats !== undefined && requestedSeats > seats.length) {
-    return one
-      ? `${labels} was just taken. Your other seats are still selected.`
-      : `${labels} were just taken. Your other seats are still selected.`
   }
   return one
     ? `Seat ${labels} was just taken. We've updated the map — please pick another.`

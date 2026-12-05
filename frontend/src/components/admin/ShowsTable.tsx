@@ -33,9 +33,7 @@ export function ShowsTable({ theatreId, theatreName }: ShowsTableProps) {
         <ShowRows shows={shows} labelledBy={headingId} />
       )
   } else if (showsQuery.isError) {
-    content = (
-      <ErrorState error={showsQuery.error} onRetry={() => void showsQuery.refetch()} retrying={showsQuery.isFetching} />
-    )
+    content = <ErrorState error={showsQuery.error} onRetry={() => void showsQuery.refetch()} />
   } else {
     content = <ShowsTableSkeleton />
   }

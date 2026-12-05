@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ApiError } from '../api/client.ts'
-import { useCreateHold, useSeatMap } from '../api/queries.ts'
+import { useCreateHold, useHold, useSeatMap } from '../api/queries.ts'
 import type { Seat, SeatMapResponse } from '../api/types.ts'
 import { Banner } from '../components/Banner.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
@@ -11,6 +11,7 @@ import { SeatMap } from '../components/seatmap/SeatMap.tsx'
 import { SeatPageSkeleton } from '../components/seatmap/SeatPageSkeleton.tsx'
 import { seatCountText, seatLabel } from '../components/seatmap/seatText.ts'
 import { ShowHeader } from '../components/seatmap/ShowHeader.tsx'
+import { ShowtimeSwitcher } from '../components/seatmap/ShowtimeSwitcher.tsx'
 import { SummaryBar, SummaryPanel } from '../components/seatmap/SummaryPanel.tsx'
 import { usePageTitle } from '../components/usePageTitle.ts'
 import {
@@ -21,7 +22,7 @@ import {
   showStartedBannerText,
   tooManySeatsText,
 } from '../lib/messages.ts'
-import { saveHoldId } from '../lib/storage.ts'
+import { getSavedHoldId, saveHoldId } from '../lib/storage.ts'
 import { formatTime } from '../lib/time.ts'
 import { NotFoundPage } from './NotFoundPage.tsx'
 
@@ -54,7 +55,7 @@ function parseShowId(param: string | undefined): number | null {
 // page title itself: each of the four outcomes sets its own.
 function SeatPageForShow({ showId }: { showId: number }) {
   const seatMap = useSeatMap(showId)
-  const retry = () => void seatMap.refetch()
+  const retry = () => seatMap.refetch()
 
   // Once a map has loaded it stays on screen, even when a later refresh
   // fails: the header then says so quietly, and the refreshes keep trying.
@@ -68,23 +69,22 @@ function SeatPageForShow({ showId }: { showId: number }) {
   if (isNotFound(seatMap.error)) {
     return <NotFoundPage message={showNotFoundText} />
   }
-  return <SeatMapLoadError error={seatMap.error} onRetry={retry} retrying={seatMap.isFetching} />
+  return <SeatMapLoadError error={seatMap.error} onRetry={retry} />
 }
 
 type SeatMapLoadErrorProps = {
   error: unknown
   onRetry: () => void
-  retrying: boolean
 }
 
 // The first load failed (no connection, or an error on the server).
-function SeatMapLoadError({ error, onRetry, retrying }: SeatMapLoadErrorProps) {
+function SeatMapLoadError({ error, onRetry }: SeatMapLoadErrorProps) {
   usePageTitle('Choose your seats')
   return (
     <div>
       {/* The page still needs a heading for screen readers that jump between headings. */}
       <h1 className="sr-only">Choose your seats</h1>
-      <ErrorState error={error} onRetry={onRetry} retrying={retrying} />
+      <ErrorState error={error} onRetry={onRetry} />
     </div>
   )
 }
@@ -94,7 +94,7 @@ type SeatSelectionProps = {
   seatMap: SeatMapResponse
   // Why the last refresh failed, or null when it worked.
   refreshError: Error | null
-  onRetry: () => void
+  onRetry: () => Promise<unknown>
 }
 
 function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelectionProps) {
@@ -123,12 +123,21 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
   )
   // Seats the API just refused, ringed for about a second.
   const [flashingSeatIds, setFlashingSeatIds] = useState<number[]>([])
+  const seatMapRef = useRef<HTMLDivElement>(null)
   // Read out by screen readers after each tap: "A5 selected. 2 seats selected."
   const [announcement, setAnnouncement] = useState('')
   // The seats array the selection was last checked against (see below).
   const [checkedSeats, setCheckedSeats] = useState(seats)
   // The labels of the seats the last check took out of the selection, for the message.
   const [takenLabels, setTakenLabels] = useState<string[] | null>(null)
+
+  // The seats of the hold this tab saved for the show, while it runs (after the
+  // browser's Back button on the checkout page, for example). The live-hold
+  // banner asks for the same hold, so this is no extra request. The map labels
+  // these seats "held by you" instead of "held by another customer".
+  const [savedHoldId] = useState(() => getSavedHoldId(showId))
+  const savedHold = useHold(savedHoldId).data?.hold
+  const ownHeldSeatIds = savedHold?.status === 'active' ? savedHold.seats.map((seat) => seat.id) : []
 
   // From the moment the hold request is sent until the checkout page opens.
   // After a success the seats are this user's own hold: a refresh in that
@@ -217,15 +226,24 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
         // When the API refused, the hook has already asked for a fresh map;
         // it arrives a moment after this runs.
         onError: (error) => {
+          let seatsLeft = seatIds
           if (error instanceof ApiError && error.code === 'SEATS_UNAVAILABLE') {
             // The refused seats leave the selection and flash; the other seats stay selected.
             const refusedIds = error.seats.map((seat) => seat.id)
+            seatsLeft = seatIds.filter((id) => !refusedIds.includes(id))
             setSelectedSeatIds((current) => current.filter((id) => !refusedIds.includes(id)))
             setFlashingSeatIds(refusedIds)
           }
           if (error instanceof ApiError && (error.code === 'INVALID_SEATS' || error.code === 'DUPLICATE_SEATS')) {
             // The message asks the user to pick again, so the selection starts empty.
+            seatsLeft = []
             setSelectedSeatIds([])
+          }
+          // With no seat left the Hold button turns disabled, and the browser
+          // takes keyboard focus away from it. Focus goes to the map instead,
+          // where the next seat is chosen.
+          if (seatsLeft.length === 0) {
+            seatMapRef.current?.focus()
           }
           toast.error(messageFor(error, { action: 'hold', requestedSeats: seatIds.length, maxSeats }))
         },
@@ -236,18 +254,20 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
   // A show that has started is read-only: a banner says why, no seat is a
   // button, and there is nothing to hold.
   const bookable = !show.started
+  const soldOut = counts.available === 0
 
   return (
     <div>
       <ShowHeader
         show={show}
-        soldOut={bookable && counts.available === 0}
+        soldOut={bookable && soldOut}
         refreshError={refreshError}
         onRetry={onRetry}
       />
 
+      {/* After Release, focus goes to the seat map, where the freed seats can be picked again. */}
       {bookable ? (
-        <LiveHoldBanner showId={showId} />
+        <LiveHoldBanner showId={showId} onReleased={() => seatMapRef.current?.focus()} />
       ) : (
         <div className="mt-6">
           {/* role="status": if the show starts while the page is open, screen readers hear about it. */}
@@ -257,13 +277,19 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
         </div>
       )}
 
+      {/* The film's other times that day, above the hall. It brings its own
+          margin and shows nothing when there is no other time to go to. */}
+      <ShowtimeSwitcher show={show} />
+
       {/* From 1024 px wide: the hall and a 320 px summary column side by side.
           minmax(0, 1fr) lets the hall column shrink below the grid's width, so
           a wide hall scrolls inside its panel instead of widening the page. */}
       <div className={bookable ? 'mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-8' : 'mt-6'}>
         <SeatMap
+          ref={seatMapRef}
           seats={seats}
           selectedSeatIds={selectedSeatIds}
+          ownHeldSeatIds={ownHeldSeatIds}
           flashingSeatIds={flashingSeatIds}
           interactive={bookable}
           onToggleSeat={toggleSeat}
@@ -273,6 +299,7 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
             selectedSeats={selectedSeats}
             maxSeats={maxSeats}
             holdSeconds={limits.hold_seconds}
+            soldOut={soldOut}
             pending={holdInFlight}
             onRemove={toggleSeat}
             onHold={holdSelectedSeats}
@@ -280,7 +307,10 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
         )}
       </div>
 
-      {bookable && <SummaryBar selectedSeats={selectedSeats} pending={holdInFlight} onHold={holdSelectedSeats} />}
+      {/* Below 1024 px a sold-out show has no bar: there is nothing to hold. */}
+      {bookable && !soldOut && (
+        <SummaryBar selectedSeats={selectedSeats} pending={holdInFlight} onHold={holdSelectedSeats} />
+      )}
 
       {/* Always in the page, even when empty: screen readers only read out
           changes to a live region that already existed. */}

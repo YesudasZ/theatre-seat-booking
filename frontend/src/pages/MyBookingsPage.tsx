@@ -28,11 +28,17 @@ export function MyBookingsPage() {
   const [bookingToCancel, setBookingToCancel] = useState<Booking | null>(null)
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
 
+  // True while "Find bookings" looks up the number on screen once more. The
+  // list stays on screen during that reload, so the query is not "loading",
+  // and the button needs its own sign that the click did something.
+  const [searchingAgain, setSearchingAgain] = useState(false)
+
   function handleSearch(newPhone: string) {
     if (newPhone === phone) {
       // The same number as the list on screen: the address does not change, so
       // nothing would load again by itself.
-      void bookingsQuery.refetch()
+      setSearchingAgain(true)
+      void bookingsQuery.refetch().finally(() => setSearchingAgain(false))
       return
     }
     // replace: looking up another number is not a new step for the Back button.
@@ -54,7 +60,7 @@ export function MyBookingsPage() {
       <div className="mt-6">
         <PhoneLookupForm
           phoneInAddress={phoneInAddress}
-          searching={bookingsQuery.isLoading}
+          searching={bookingsQuery.isLoading || searchingAgain}
           onSearch={handleSearch}
         />
       </div>
@@ -108,7 +114,7 @@ function BookingResults({ phone, query, onCancel }: BookingResultsProps) {
     return <BookingList bookings={query.data.bookings} onCancel={onCancel} />
   }
   if (query.isError) {
-    return <ErrorState error={query.error} onRetry={() => void query.refetch()} retrying={query.isFetching} />
+    return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   }
   return <BookingListSkeleton />
 }

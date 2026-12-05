@@ -74,16 +74,25 @@ export function TimeUp({ hold }: TimeUpProps) {
     </p>
   )
 
+  // An expired hold lists only the seats it still has. Once someone else has
+  // taken them all, there is nothing to hold again, and only the seat map is
+  // offered.
+  const canHoldAgain = hold.seats.length > 0
+
   // Shown twice, in the dialog and in the notice. Only one of them can be
   // used at a time: while the dialog is open, the page behind it is inert.
+  // While "Hold them again" runs, the link waits too: the new hold would
+  // otherwise open its checkout after the seat map had already opened.
   const actions = (
     <>
-      <ButtonLink to={`/shows/${showId}`} replace variant="secondary">
+      <ButtonLink to={`/shows/${showId}`} replace variant="secondary" disabled={createHold.isPending}>
         Back to seat map
       </ButtonLink>
-      <Button pending={createHold.isPending} onClick={holdAgain}>
-        Hold them again
-      </Button>
+      {canHoldAgain && (
+        <Button pending={createHold.isPending} onClick={holdAgain}>
+          Hold them again
+        </Button>
+      )}
     </>
   )
 

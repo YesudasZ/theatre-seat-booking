@@ -3,9 +3,15 @@ import { Link } from 'react-router'
 import type { Theatre } from '../../api/types.ts'
 import { formatDay, formatTime, isToday } from '../../lib/time.ts'
 import { Skeleton } from '../Skeleton.tsx'
+import { LayoutThumbnail } from './LayoutThumbnail.tsx'
 
 // The card's frame. The skeleton uses it too, so it has the card's shape.
 const cardFrame = 'flex h-full flex-col rounded-xl border border-line bg-surface p-5 shadow-sm'
+
+// The band at the top of the card that holds the picture of the hall. Its
+// height is fixed whatever the hall's shape, so the names line up across a row
+// of cards. The skeleton uses it too.
+const hallBand = 'mb-4 h-24 rounded-lg'
 
 type TheatreCardProps = {
   theatre: Theatre
@@ -22,6 +28,10 @@ export function TheatreCard({ theatre, serverTime }: TheatreCardProps) {
       to={`/theatres/${theatre.id}`}
       className={`group ${cardFrame} transition hover:border-accent/50 hover:shadow-md`}
     >
+      {/* Above the name rather than beside it, so a long name keeps the card's full width. */}
+      <div className={`${hallBand} flex items-center justify-center bg-paper p-3`}>
+        <LayoutThumbnail layout={theatre.layout} />
+      </div>
       <h2 className="font-display text-[1.375rem]/7 font-semibold text-balance wrap-break-word">{theatre.name}</h2>
       <p className="mt-1 flex items-start gap-1.5 text-ink-soft">
         <MapPin aria-hidden="true" className="mt-1 size-4 shrink-0" />
@@ -56,6 +66,7 @@ export function TheatreCard({ theatre, serverTime }: TheatreCardProps) {
 export function TheatreCardSkeleton() {
   return (
     <div className={cardFrame}>
+      <Skeleton className={hallBand} />
       <Skeleton className="h-7 w-3/5 rounded-md" />
       <Skeleton className="mt-1 h-6 w-2/5 rounded-md" />
       <Skeleton className="mt-4 mb-5 h-5 w-1/2 rounded-md" />

@@ -8,11 +8,12 @@ export type ButtonVariant = 'primary' | 'secondary' | 'danger'
 export const buttonBase =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-center text-[0.9375rem] font-semibold transition-colors pointer-coarse:min-h-11'
 
-// "not-disabled:hover" keeps a pending button from reacting to the mouse.
+// The hover colour only applies to a button that can be used: not to a
+// disabled one, and not to a pending one (aria-disabled, see Button).
 export const buttonVariants: Record<ButtonVariant, string> = {
-  primary: 'border-transparent bg-accent text-white not-disabled:hover:bg-accent-strong',
-  secondary: 'border-line bg-surface text-ink not-disabled:hover:bg-paper',
-  danger: 'border-line bg-surface text-danger not-disabled:hover:bg-danger-soft',
+  primary: 'border-transparent bg-accent text-white not-disabled:not-aria-disabled:hover:bg-accent-strong',
+  secondary: 'border-line bg-surface text-ink not-disabled:not-aria-disabled:hover:bg-paper',
+  danger: 'border-line bg-surface text-danger not-disabled:not-aria-disabled:hover:bg-danger-soft',
 }
 
 export const buttonDisabled = 'cursor-not-allowed border-transparent bg-line text-ink-soft'

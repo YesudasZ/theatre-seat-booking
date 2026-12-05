@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+import { centreInRow } from '../../lib/scroll.ts'
 import { dayParts } from '../../lib/time.ts'
 
 type DateStripProps = {
@@ -11,12 +13,25 @@ type DateStripProps = {
 // says so in three ways: aria-pressed for screen readers, and a tint and an
 // underline for the eye.
 export function DateStrip({ days, selectedDay, onSelectDay }: DateStripProps) {
+  const stripRef = useRef<HTMLDivElement>(null)
+
+  // A day chosen through the address (?date=…) can be off to the right on a
+  // phone. Bring it into the middle of the row.
+  useEffect(() => {
+    const strip = stripRef.current
+    const chosen = strip?.querySelector('[aria-pressed="true"]')
+    if (strip && chosen) {
+      centreInRow(strip, chosen)
+    }
+  }, [selectedDay])
+
   return (
     // Seven days do not fit on a phone, so the row scrolls sideways by itself
     // instead of the whole page, and runs to the screen edges (-mx-4) to show
     // that there is more. The 4 px of padding leave room for the focus ring,
     // which the scrolling box would otherwise cut off.
     <div
+      ref={stripRef}
       role="group"
       aria-label="Choose a day"
       className="-mx-4 -my-1 flex gap-2 overflow-x-auto px-4 py-1 sm:-mx-1 sm:px-1"

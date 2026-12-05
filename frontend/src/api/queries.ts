@@ -65,11 +65,18 @@ export function useSeatMap(showId: number) {
     queryKey: queryKeys.seatMap(showId),
     queryFn: () => get<SeatMapResponse>(`/shows/${showId}`),
     // Seats that other people hold or book appear within 4 seconds. The timer keeps
-    // running after a failed request, so the map recovers by itself.
-    refetchInterval: 4000,
+    // running after a failed refresh, so the map recovers by itself. Before the
+    // first map has loaded there is no timer: a refetch of a query with no data
+    // puts it back to "pending", so polling would swap the error and its Retry
+    // button for the skeleton every 4 seconds.
+    refetchInterval: (query) => (query.state.data === undefined ? false : 4000),
     // No polling while the tab is hidden (the default, written out so it is seen).
     // When the tab is shown again, TanStack Query refetches the map at once.
     refetchIntervalInBackground: false,
+    // Polling is the retry: a failed refresh is shown at once, and the next poll
+    // four seconds later tries again. The default retries would hide an outage
+    // behind "updated just now" for about fifteen seconds.
+    retry: false,
   })
 }
 

@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useId, useRef } from 'react'
 import type { Seat } from '../../api/types.ts'
+import { soldOutReasonText } from '../../lib/messages.ts'
 import { Button } from '../Button.tsx'
 import { holdLengthText, seatCountText, seatLabel } from './seatText.ts'
 
@@ -15,6 +16,8 @@ type SummaryPanelProps = {
   maxSeats: number
   // From the API's limits, for "We'll hold your seats for 5 minutes …".
   holdSeconds: number
+  // No seat is free right now: then there is nothing to tap or to hold.
+  soldOut: boolean
   // True while the hold request runs, and after it worked until the next page opens.
   pending: boolean
   onRemove: (seat: Seat) => void
@@ -22,7 +25,7 @@ type SummaryPanelProps = {
 }
 
 // From 1024 px: a 320 px column that stays in view (sticky) while the hall scrolls.
-export function SummaryPanel({ selectedSeats, maxSeats, holdSeconds, pending, onRemove, onHold }: SummaryPanelProps) {
+export function SummaryPanel({ selectedSeats, maxSeats, holdSeconds, soldOut, pending, onRemove, onHold }: SummaryPanelProps) {
   const headingId = useId()
   const noteId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
@@ -60,7 +63,7 @@ export function SummaryPanel({ selectedSeats, maxSeats, holdSeconds, pending, on
       </div>
 
       {count === 0 ? (
-        <p className="mt-4 text-ink-soft">Tap seats to select them</p>
+        <p className="mt-4 text-ink-soft">{soldOut ? soldOutReasonText : 'Tap seats to select them'}</p>
       ) : (
         <ul ref={listRef} className="mt-4 flex flex-wrap gap-2">
           {selectedSeats.map((seat, index) => (
@@ -79,10 +82,16 @@ export function SummaryPanel({ selectedSeats, maxSeats, holdSeconds, pending, on
         </ul>
       )}
 
-      <HoldSeatsButton seatCount={count} pending={pending} onHold={onHold} describedBy={noteId} className="mt-6 w-full" />
-      <p id={noteId} className="mt-3 text-[0.8125rem]/5 text-ink-soft">
-        We'll hold your seats for {holdLengthText(holdSeconds)} while you confirm.
-      </p>
+      {/* A sold-out show has nothing to hold. A seat in the selection is still
+          free, so a show with a selection is never sold out. */}
+      {!soldOut && (
+        <>
+          <HoldSeatsButton seatCount={count} pending={pending} onHold={onHold} describedBy={noteId} className="mt-6 w-full" />
+          <p id={noteId} className="mt-3 text-[0.8125rem]/5 text-ink-soft">
+            We'll hold your seats for {holdLengthText(holdSeconds)} while you confirm.
+          </p>
+        </>
+      )}
     </section>
   )
 }

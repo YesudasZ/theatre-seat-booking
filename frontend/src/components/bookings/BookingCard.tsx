@@ -35,7 +35,9 @@ export function BookingCard({ booking, onCancel }: BookingCardProps) {
     >
       <div className="p-5">
         <div className="flex items-start justify-between gap-3">
-          <h3 id={titleId} className="font-display text-xl/7 font-semibold text-balance">
+          {/* min-w-0 lets the title shrink beside the badge; wrap-anywhere
+              breaks a long word instead of widening the card. */}
+          <h3 id={titleId} className="min-w-0 font-display text-xl/7 font-semibold text-balance wrap-anywhere">
             {show.movie_title}
           </h3>
           {/* pt-0.5 centres the badge on the first line of the title. */}
@@ -56,8 +58,11 @@ export function BookingCard({ booking, onCancel }: BookingCardProps) {
           </div>
           <div>
             <dt className={labelClass}>Time</dt>
+            {/* Each time stays on one line ("7:45 PM" has an ordinary space);
+                a narrow card breaks the range at the dash instead. */}
             <dd className="mt-0.5 font-medium tabular-nums">
-              {formatTime(show.starts_at)} – {formatTime(show.ends_at)}
+              <span className="whitespace-nowrap">{formatTime(show.starts_at)}</span> –{' '}
+              <span className="whitespace-nowrap">{formatTime(show.ends_at)}</span>
             </dd>
           </div>
           <div className="col-span-2 sm:col-span-1">

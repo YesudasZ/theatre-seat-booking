@@ -32,13 +32,15 @@ export function Field({ label, hint, error, prefixText, id, className = '', ...i
             {prefixText}
           </span>
         )}
-        {/* text-base (16 px): iPhones zoom into any input with smaller text when it gets focus. */}
+        {/* text-base (16 px): iPhones zoom into any input with smaller text when it gets focus.
+            The border is the only thing that shows where the input is, so it keeps at least 3:1
+            contrast against white and paper (ink-soft at 70 %); cards use the lighter line colour. */}
         <input
           {...inputProps}
           id={inputId}
           aria-describedby={describedBy || undefined}
           aria-invalid={error ? true : undefined}
-          className={`h-10 w-full rounded-lg border bg-surface text-base text-ink pointer-coarse:h-11 disabled:cursor-not-allowed disabled:bg-paper disabled:text-ink-soft ${error ? 'border-danger' : 'border-line'} ${prefixText ? 'pr-3 pl-12' : 'px-3'}`}
+          className={`h-10 w-full rounded-lg border bg-surface text-base text-ink pointer-coarse:h-11 disabled:cursor-not-allowed disabled:bg-paper disabled:text-ink-soft ${error ? 'border-danger' : 'border-ink-soft/70'} ${prefixText ? 'pr-3 pl-12' : 'px-3'}`}
         />
       </div>
       {error && (

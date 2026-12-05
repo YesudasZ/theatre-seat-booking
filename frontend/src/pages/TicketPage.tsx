@@ -31,13 +31,7 @@ export function TicketPage() {
   if (booking !== undefined) {
     content = <TicketCard booking={booking} />
   } else if (bookingQuery.isError) {
-    content = (
-      <ErrorState
-        error={bookingQuery.error}
-        onRetry={() => void bookingQuery.refetch()}
-        retrying={bookingQuery.isFetching}
-      />
-    )
+    content = <ErrorState error={bookingQuery.error} onRetry={() => void bookingQuery.refetch()} />
   } else {
     content = <TicketSkeleton />
   }
@@ -56,7 +50,9 @@ export function TicketPage() {
         )}
       </div>
 
-      <div className="mt-6">{content}</div>
+      {/* The reveal only greets a booking that was just made, not a ticket
+          opened again later from "My bookings". */}
+      <div className={`mt-6 ${justBooked ? 'motion-safe:animate-ticket-reveal' : ''}`}>{content}</div>
 
       {booking !== undefined && (
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
