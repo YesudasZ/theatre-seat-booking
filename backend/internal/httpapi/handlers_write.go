@@ -95,17 +95,29 @@ func (h *handlers) createBooking(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	// The phone number goes back in full, unlike GET /api/bookings/{reference}.
-	// The hold id is the key: the API gives it only to whoever made the hold.
+	answer := confirmedBookingToSend(confirmedBooking, created)
 	if !created {
 		// This hold was confirmed before: a double click, or a retry after the
 		// first answer was lost. Nothing new was created, so it is 200 with that
 		// same booking and no Location, and the page shows the ticket either way.
-		writeJSON(w, http.StatusOK, map[string]any{"booking": confirmedBooking})
+		writeJSON(w, http.StatusOK, map[string]any{"booking": answer})
 		return
 	}
-	w.Header().Set("Location", "/api/bookings/"+confirmedBooking.Reference)
-	writeJSON(w, http.StatusCreated, map[string]any{"booking": confirmedBooking})
+	w.Header().Set("Location", "/api/bookings/"+answer.Reference)
+	writeJSON(w, http.StatusCreated, map[string]any{"booking": answer})
+}
+
+// confirmedBookingToSend returns the booking that POST /api/bookings sends
+// back. The first confirm gets the phone number in full: the caller has just
+// typed it. A repeat may come from anyone who has the hold id, with any name
+// and phone, so it gets the phone masked, as GET /api/bookings/{reference}
+// masks it.
+func confirmedBookingToSend(confirmed booking.Booking, created bool) booking.Booking {
+	if created {
+		return confirmed
+	}
+	confirmed.Phone = maskPhone(confirmed.Phone)
+	return confirmed
 }
 
 // cancelBookingRequest is the body of POST /api/bookings/{reference}/cancel.
