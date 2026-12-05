@@ -28,9 +28,9 @@
 #                  refused. That show stays in today's list of its theatre, which
 #                  is why it is not done by default.
 #
-# Needs bash 3.2 or later (macOS ships 3.2), curl, grep, sed, tr and date. No
-# jq: values are read from the JSON with grep and sed. That works because the
-# API writes compact JSON ("key":value, no spaces).
+# Needs bash 3.2+ (macOS ships 3.2), curl, grep, sed, tr, date, mktemp, sleep
+# and rm. No jq: values are read from the JSON with grep and sed. That works
+# because the API writes compact JSON ("key":value, no spaces).
 
 set -u
 
