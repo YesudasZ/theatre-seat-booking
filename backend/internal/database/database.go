@@ -16,9 +16,10 @@ import (
 // restarting at the moment the API starts.
 const (
 	maxConnectAttempts = 30
-	// One attempt may take this long at most. Without a limit, a database that
-	// accepts the connection but never answers would hold a single attempt for
-	// two minutes (a limit pgx sets by itself) and print nothing meanwhile.
+	// One attempt may take this long at most. pgx sets no time limit of its own
+	// unless the URL has connect_timeout, so a database that accepts the
+	// connection but never answers would hold one attempt for as long as it
+	// stays silent, and print nothing meanwhile.
 	attemptTimeout = 5 * time.Second
 	retryDelay     = 1 * time.Second
 )
