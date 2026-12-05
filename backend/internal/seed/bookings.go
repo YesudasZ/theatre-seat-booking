@@ -144,7 +144,7 @@ func findSeats(ctx context.Context, pool *pgxpool.Pool, showID int64, demo demoB
 	if err != nil {
 		return nil, fmt.Errorf("find demo seats on show %d: %w", showID, err)
 	}
-	// Close gives the connection back to the pool when the function returns.
+	// Close gives the connection back to the pool.
 	defer rows.Close()
 
 	seatIDs := make([]int64, 0)
