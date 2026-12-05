@@ -43,7 +43,6 @@ type errorDetails struct {
 
 // writeJSON sends a value as JSON with the given status code.
 func writeJSON(w http.ResponseWriter, status int, value any) {
-	// The header must be set before WriteHeader, which sends all headers.
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	err := json.NewEncoder(w).Encode(value)

@@ -62,9 +62,8 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("connect to database: %w", err)
 	}
-	// defer runs pool.Close when run returns, whichever path it takes below.
-	// On the normal path that is after Shutdown has let the running requests
-	// finish, so they keep their database connections until the end.
+	// On the normal path pool.Close runs after Shutdown has let the running
+	// requests finish, so they keep their database connections until the end.
 	defer pool.Close()
 
 	// The time zone is checked before anything else uses it, so a typing
@@ -176,7 +175,6 @@ func healthHandler(pool *pgxpool.Pool) http.HandlerFunc {
 			response = healthResponse{Status: "unavailable", Database: "unreachable"}
 		}
 
-		// The header must be set before WriteHeader, which sends all headers.
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(statusCode)
 		err = json.NewEncoder(w).Encode(response)

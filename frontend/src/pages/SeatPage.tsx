@@ -106,8 +106,7 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
   usePageTitle(`${show.movie_title} · ${formatTime(show.starts_at)}`)
 
   // The seats in reading order: row by row from the screen, then left to
-  // right (when two seats share a row, the row difference is 0 and the column
-  // decides). useMemo keeps the same array until the API sends different
+  // right. useMemo keeps the same array until the API sends different
   // seats: TanStack Query hands back the very same seats array when a refresh
   // brings no change, so the check for taken seats below runs only when a
   // seat really changed.

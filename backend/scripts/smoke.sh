@@ -662,11 +662,13 @@ request POST /api/bookings "$(booking_json "$booking_hold" "Asha Nair" "$phone")
 expect_status E3 "confirm a hold -> 201" 201
 reference=$(json_text reference)
 expect_equal E3 "the 201 has Location: /api/bookings/{reference}" "$(header Location)" "/api/bookings/$reference"
+expect_contains E3 "the 201 carries the phone in full" "$body" "\"phone\":\"$phone\""
 
 request POST /api/bookings "$(booking_json "$booking_hold" "Asha Nair" "$phone")"
 expect_status E3 "confirm the same hold again (double click) -> 200" 200
 expect_equal E3 "the second answer is the same booking" "$(json_text reference)" "$reference"
 expect_equal E3 "the second answer has no Location header" "$(header Location)" ""
+expect_contains E3 "the second answer masks the phone: ••••••${phone:6:4}" "$body" "\"phone\":\"••••••${phone:6:4}\""
 
 request DELETE "/api/holds/$booking_hold"
 expect_error E18 "release a confirmed hold -> 409 HOLD_ALREADY_CONFIRMED" 409 HOLD_ALREADY_CONFIRMED

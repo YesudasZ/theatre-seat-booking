@@ -19,8 +19,7 @@ import (
 // cannot be read) is answered by the booking package with 422 or 409 and a
 // code the page has a message for.
 
-// createHoldRequest is the body of POST /api/shows/{showID}/holds. A json tag
-// names the JSON key a field is read from.
+// createHoldRequest is the body of POST /api/shows/{showID}/holds.
 type createHoldRequest struct {
 	SeatIDs []int64 `json:"seat_ids"`
 }
@@ -45,8 +44,7 @@ func (h *handlers) createHold(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// 201 Created: HTTP names the address of a new resource in the Location
-	// header, here GET /api/holds/{id}. A header must be set before writeJSON:
-	// that sends the status and the headers, and a header set later is lost.
+	// header, here GET /api/holds/{id}.
 	w.Header().Set("Location", "/api/holds/"+hold.ID)
 	writeJSON(w, http.StatusCreated, map[string]any{"hold": hold})
 }
@@ -95,17 +93,29 @@ func (h *handlers) createBooking(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	// The phone number goes back in full, unlike GET /api/bookings/{reference}.
-	// The hold id is the key: the API gives it only to whoever made the hold.
+	answer := confirmedBookingToSend(confirmedBooking, created)
 	if !created {
 		// This hold was confirmed before: a double click, or a retry after the
 		// first answer was lost. Nothing new was created, so it is 200 with that
 		// same booking and no Location, and the page shows the ticket either way.
-		writeJSON(w, http.StatusOK, map[string]any{"booking": confirmedBooking})
+		writeJSON(w, http.StatusOK, map[string]any{"booking": answer})
 		return
 	}
-	w.Header().Set("Location", "/api/bookings/"+confirmedBooking.Reference)
-	writeJSON(w, http.StatusCreated, map[string]any{"booking": confirmedBooking})
+	w.Header().Set("Location", "/api/bookings/"+answer.Reference)
+	writeJSON(w, http.StatusCreated, map[string]any{"booking": answer})
+}
+
+// confirmedBookingToSend returns the booking that POST /api/bookings sends
+// back. The first confirm gets the phone number in full: the caller has just
+// typed it. A repeat may come from anyone who has the hold id, with any name
+// and phone, so it gets the phone masked, as GET /api/bookings/{reference}
+// masks it.
+func confirmedBookingToSend(confirmed booking.Booking, created bool) booking.Booking {
+	if created {
+		return confirmed
+	}
+	confirmed.Phone = maskPhone(confirmed.Phone)
+	return confirmed
 }
 
 // cancelBookingRequest is the body of POST /api/bookings/{reference}/cancel.
@@ -165,7 +175,6 @@ func (h *handlers) createShow(w http.ResponseWriter, r *http.Request) {
 		writeError(w, r, err)
 		return
 	}
-	// %d writes the id as text: + in Go joins only strings.
 	w.Header().Set("Location", fmt.Sprintf("/api/shows/%d", show.ID))
 	writeJSON(w, http.StatusCreated, map[string]any{"show": show})
 }

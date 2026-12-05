@@ -50,7 +50,7 @@ func Connect(ctx context.Context, databaseURL string) (*pgxpool.Pool, error) {
 		slog.Warn("database is not answering yet", "attempt", attempt, "error", err)
 
 		// Wait before the next attempt, but stop at once when ctx is cancelled
-		// (the process was asked to quit). Whichever happens first wins.
+		// (the process was asked to quit).
 		select {
 		case <-ctx.Done():
 			pool.Close()
