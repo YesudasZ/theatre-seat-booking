@@ -53,19 +53,19 @@ The migration names `shows_no_overlap`, `show_seats_status_matches_owner` and th
 | `seats_row_label_check` | `row_label ~ '^[A-Z]{1,2}$'` | A row is one or two capital letters. | 25 |
 | `seats_seat_number_check` | `seat_number BETWEEN 1 AND 99` | A seat number has one or two digits. | 26 |
 | `seats_grid_row_check`, `seats_grid_col_check` | `grid_row > 0`, `grid_col > 0` | Places in the drawing count from 1. | 27, 28 |
-| `shows_movie_title_check` | `char_length(btrim(movie_title)) BETWEEN 1 AND 120` | The rule the API checks first (`validate.go:128-136`), counted in characters in both places. | 39 |
+| `shows_movie_title_check` | `char_length(btrim(movie_title)) BETWEEN 1 AND 120` | The rule the API checks first (`validate.go:127-135`), counted in characters in both places. | 39 |
 | `shows_check` | `ends_at > starts_at` | A show ends after it starts. | 43 |
 | `holds_seat_count_check` | `seat_count > 0` | The number of seats the hold was made for. A confirm must still find all of them (`bookings.go:131-138`). | 60 |
 | `holds_status_check` | `status IN ('active', 'confirmed', 'released')` | No `expired`: expiry is worked out from `expires_at` and `now()`. | 61-62 |
-| `bookings_customer_name_check` | `char_length(btrim(customer_name)) BETWEEN 2 AND 80` | The rule of `ValidateName` (`validate.go:48-69`), counted in characters in both places. | 73 |
-| `bookings_phone_check` | `phone ~ '^[6-9][0-9]{9}$'` | A 10-digit Indian mobile number, the form `NormalisePhone` stores. It uses the same pattern (`validate.go:35-39`), so a number the API accepts is never refused here. | 74 |
+| `bookings_customer_name_check` | `char_length(btrim(customer_name)) BETWEEN 2 AND 80` | The rule of `ValidateName` (`validate.go:47-68`), counted in characters in both places. | 73 |
+| `bookings_phone_check` | `phone ~ '^[6-9][0-9]{9}$'` | A 10-digit Indian mobile number, the form `NormalisePhone` stores. It uses the same pattern (`validate.go:34-38`), so a number the API accepts is never refused here. | 74 |
 | `bookings_status_check` | `status IN ('confirmed', 'cancelled')` | The two states of a booking. | 75 |
 | `bookings_check` | `(status = 'cancelled') = (cancelled_at IS NOT NULL)` | The status and the time of cancelling never disagree. | 80 |
 | `show_seats_status_check` | `status IN ('available', 'held', 'booked')` | The three states of a seat in a show. | 90 |
 | `seats_theatre_id_fkey`, `shows_theatre_id_fkey`, `holds_show_id_fkey`, `bookings_show_id_fkey`, `bookings_hold_id_fkey`, `show_seats_show_id_fkey`, `show_seats_seat_id_fkey`, `show_seats_hold_id_fkey`, `show_seats_booking_id_fkey`, `booking_seats_booking_id_fkey` | foreign keys (`REFERENCES`) | A row can only point at a row that exists. | 24, 38, 59, 71, 72, 88, 89, 91, 93, 109 |
 | `booking_seats_show_id_seat_id_fkey` | (`show_id`, `seat_id`) references `show_seats` | The pair must be a row of `show_seats`: a seat of an existing show. No constraint makes that show the booking's own `show_id`; the code does, by copying the rows of the booking's show (`bookings.go:164-168`). | 116 |
-| `shows_theatre_starts_idx` | index on `shows (theatre_id, starts_at)` | The shows of a theatre in time order, the query behind the show list (`showsOfTheatreSQL`, `queries.go:275-284`). | 52 |
-| `bookings_phone_idx` | index on `bookings (phone, created_at DESC)` | "My bookings": the bookings of a phone number, newest first (`bookingsByPhoneSQL`, `queries.go:556-572`). | 83 |
+| `shows_theatre_starts_idx` | index on `shows (theatre_id, starts_at)` | The shows of a theatre in time order, the query behind the show list (`showsOfTheatreSQL`, `queries.go:274-283`). | 52 |
+| `bookings_phone_idx` | index on `bookings (phone, created_at DESC)` | "My bookings": the bookings of a phone number, newest first (`bookingsByPhoneSQL`, `queries.go:553-569`). | 83 |
 
 ### The view `show_seat_status`
 
@@ -73,12 +73,12 @@ The migration names `shows_no_overlap`, `show_seats_status_matches_owner` and th
 
 These reads go through the view:
 
-- the show list of a theatre, which counts the free seats of each show (`showsOfTheatreSQL`, `queries.go:275-284`);
-- the seat map (`seatsOfShow`, `queries.go:332-341`);
-- the admin show list (`adminShowsSQL`, `queries.go:635-645`);
+- the show list of a theatre, which counts the free seats of each show (`showsOfTheatreSQL`, `queries.go:274-283`);
+- the seat map (`seatsOfShow`, `queries.go:331-340`);
+- the admin show list (`adminShowsSQL`, `queries.go:632-642`);
 - the seed, when it picks free seats for its demo bookings (`backend/internal/seed/bookings.go:137`).
 
-The seats of one hold are read from the tables instead, because the view has no `hold_id` column (`queries.go:460-462`). A hold is reported as `expired` by the same rule, `expires_at <= now()` (`queries.go:428-430`). Writes do not read the view: they apply the rule inside their own transaction (`holds.go:112`, `bookings.go:85`).
+The seats of one hold are read from the tables instead, because the view has no `hold_id` column (`queries.go:457-459`). A hold is reported as `expired` by the same rule, `expires_at <= now()` (`queries.go:425-427`). Writes do not read the view: they apply the rule inside their own transaction (`holds.go:112`, `bookings.go:85`).
 
 ### How double booking is prevented
 

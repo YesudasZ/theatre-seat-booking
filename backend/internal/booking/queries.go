@@ -163,8 +163,7 @@ func (s *Service) readTheatres(ctx context.Context, theatreID int64) ([]Theatre,
 // addLayoutCells fills in Layout.Cells of the given theatres: [grid_row,
 // grid_col] of every seat, in drawing order. theatreID filters the seats the
 // same way as in readTheatres (0 means every theatre). It changes the slice it
-// is given: a slice shares its elements with the caller, so the caller sees
-// the cells.
+// is given.
 func (s *Service) addLayoutCells(ctx context.Context, theatreID int64, theatres []Theatre) error {
 	// Where each theatre sits in the slice, by id, so that every cell below
 	// can be added to its own theatre.
@@ -365,8 +364,6 @@ func (s *Service) seatsOfShow(ctx context.Context, showID int64) ([]MapSeat, err
 func countSeats(seats []MapSeat) SeatCounts {
 	counts := SeatCounts{Total: len(seats)}
 	for _, seat := range seats {
-		// A Go switch runs only the case that matches; it never falls through
-		// to the next one, so no break is needed.
 		switch seat.Status {
 		case SeatAvailable:
 			counts.Available++

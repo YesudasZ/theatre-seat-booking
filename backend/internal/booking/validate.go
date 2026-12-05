@@ -13,8 +13,7 @@ import (
 // input is not such a number.
 func NormalisePhone(input string) (phone string, ok bool) {
 	// Spaces, dashes, dots and brackets only group the digits for the eye;
-	// none of them is part of the number. NewReplacer takes (old, new) pairs,
-	// so each of these characters is replaced with nothing.
+	// none of them is part of the number.
 	separators := strings.NewReplacer(" ", "", "-", "", ".", "", "(", "", ")", "")
 	compact := separators.Replace(input)
 
