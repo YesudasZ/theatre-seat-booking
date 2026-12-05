@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { ApiError } from '../api/client.ts'
-import { useCreateHold, useHold, useSeatMap } from '../api/queries.ts'
+import { useCreateHold, useHold, useReleaseHold, useSeatMap } from '../api/queries.ts'
 import type { Seat, SeatMapResponse } from '../api/types.ts'
 import { Banner } from '../components/Banner.tsx'
 import { ErrorState } from '../components/ErrorState.tsx'
@@ -103,6 +103,7 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
   const location = useLocation()
   const navigate = useNavigate()
   const createHold = useCreateHold()
+  const releaseHold = useReleaseHold()
   usePageTitle(`${show.movie_title} · ${formatTime(show.starts_at)}`)
 
   // The seats in reading order: row by row from the screen, then left to
@@ -228,6 +229,18 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
       { showId, seatIds },
       {
         onSuccess: ({ hold }) => {
+          // The tab may still hold other seats for this show: the user came
+          // back from checkout and picked different seats. The page keeps one
+          // hold per show, so that older hold could not be reached any more
+          // and would keep its seats from everyone until it ran out. It is
+          // released only now that the new hold exists, so a refused request
+          // never costs the user the seats they had. Not waited for: if the
+          // API refuses, the old hold is a booking now or no longer exists,
+          // and there is nothing left to free.
+          const previousHoldId = getSavedHoldId(showId)
+          if (previousHoldId !== null && previousHoldId !== hold.id) {
+            releaseHold.mutate({ holdId: previousHoldId, showId })
+          }
           // Saved so this page can offer the hold again after Back from checkout.
           saveHoldId(showId, hold.id)
           void navigate(`/checkout/${hold.id}`)
