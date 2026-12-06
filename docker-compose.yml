@@ -1,5 +1,9 @@
 # Three services, started with one command: docker compose up --build
 # Every ${NAME:-default} below has a working default, so no .env file is needed.
+# The project's own name. Without it, Compose names the project after the folder,
+# and another app cloned into a folder of the same name would replace these
+# containers and share the database volume.
+name: matinee
 services:
   db:
     image: postgres:18-alpine
