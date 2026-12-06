@@ -15,8 +15,8 @@ import { CheckoutNotice } from './CheckoutNotice.tsx'
 type TimeUpProps = {
   // The hold that ran out.
   hold: Hold
-  // The seats the hold was made for (see CheckoutView). The hold itself, once
-  // run out, lists only the seats nobody has taken since.
+  // The seats to ask for again, as CheckoutView kept them (see there). The
+  // hold itself, once run out, lists only the seats nobody has taken since.
   seatIds: number[]
 }
 

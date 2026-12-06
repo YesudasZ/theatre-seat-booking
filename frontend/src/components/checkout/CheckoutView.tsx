@@ -37,11 +37,14 @@ export function CheckoutView({ hold, receivedAt }: CheckoutViewProps) {
   // A failure worth trying again (no connection, a server error), shown in the form.
   const [formError, setFormError] = useState<string | null>(null)
   const refusalTitleRef = useRef<HTMLHeadingElement>(null)
-  // The seats the hold was made for, kept from when this view opened. Once the
-  // hold has run out, the API lists only the seats nobody has taken since, and
-  // a fresh copy arrives when the tab is shown again or the page reloads. So
-  // "Hold them again" asks for these: the API then names any seat that was
-  // taken, instead of the new hold leaving it out without a word.
+  // The seats "Hold them again" asks for, kept from when this view opened. Once
+  // the hold has run out, the API lists only the seats nobody has taken since,
+  // and a fresh copy arrives when the tab is shown again or the page reloads.
+  // Asking for the kept seats lets the API name any seat that was taken,
+  // instead of the new hold leaving it out without a word. The page that opened
+  // this checkout passes them in router state. Without that (see
+  // heldSeatIdsFrom), the hold as this view first loaded it stands in, which is
+  // already short if the hold had run out by then and a seat had been taken.
   const [heldSeatIds] = useState(() => heldSeatIdsFrom(location.state) ?? hold.seats.map((seat) => seat.id))
 
   const showId = hold.show.id
