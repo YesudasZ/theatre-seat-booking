@@ -123,9 +123,9 @@ export function useAdminShows(theatreId: number | null) {
 
 // ---------- Mutations
 //
-// After a change, a mutation marks the cached answers it changed as out of date
-// (invalidateQueries). TanStack Query refetches at once those a page is showing,
-// and the others the next time a page needs them.
+// After a change, a mutation marks cached answers as out of date
+// (invalidateQueries); each hook below says which. TanStack Query refetches at
+// once those a page is showing, and the others the next time a page needs them.
 // An invalidation returned from onSuccess or onError is waited for: the mutation
 // stays pending until those answers are fresh, so the page's own callbacks (passed
 // to mutate) already see them. One started with `void` is not waited for.
@@ -160,6 +160,9 @@ export function useReleaseHold() {
     // showId is not sent: onSuccess needs it to refresh that show's seat map.
     mutationFn: ({ holdId }: { holdId: string; showId: number }) => del(`/holds/${encodeURIComponent(holdId)}`),
     onSuccess: (_data, { showId }) => {
+      // The hold's own cached answer is not marked out of date. So a seat page
+      // that read this hold earlier keeps calling its seats "held by you" until
+      // it loads the hold again (a known gap, DECISIONS E13).
       // The seats are available again.
       void queryClient.invalidateQueries({ queryKey: queryKeys.allTheatreShows })
       void queryClient.invalidateQueries({ queryKey: queryKeys.allAdminShows })

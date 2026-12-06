@@ -12,7 +12,9 @@ type DialogProps = {
 }
 
 // A modal built on the browser's own <dialog>. showModal() makes the rest of
-// the page inert, so Tab stays inside the dialog without extra code.
+// the page inert, so Tab never reaches it, with no extra code. (In Chrome, Tab
+// after the last control goes once to the browser's own controls, then back
+// to the first.)
 export function Dialog({ open, onClose, title, children, actions }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const openerRef = useRef<HTMLElement | null>(null)

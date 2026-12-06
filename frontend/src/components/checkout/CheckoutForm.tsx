@@ -26,7 +26,8 @@ type CheckoutFormProps = {
   // refuses a field, the page hands its messages back through showFieldErrors.
   onConfirm: (details: CustomerDetails, showFieldErrors: (errors: FieldErrors) => void) => void
   onChangeSeats: () => void
-  // True while that request runs: its button shows a spinner and both buttons wait.
+  // True from the first render after the click until the answer: its button
+  // shows a spinner and both buttons wait.
   confirming: boolean
   changingSeats: boolean
   // A problem that is not about one field (no connection, a server error),
