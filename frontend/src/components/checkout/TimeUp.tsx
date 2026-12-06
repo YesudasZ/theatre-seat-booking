@@ -15,11 +15,14 @@ import { CheckoutNotice } from './CheckoutNotice.tsx'
 type TimeUpProps = {
   // The hold that ran out.
   hold: Hold
+  // The seats the hold was made for (see CheckoutView). The hold itself, once
+  // run out, lists only the seats nobody has taken since.
+  seatIds: number[]
 }
 
 // Takes the form's place when the hold's time is up. A dialog opens at once
-// with two choices; if Esc closes it, the same two choices stay on the page.
-export function TimeUp({ hold }: TimeUpProps) {
+// with the choices below; if Esc closes it, the same choices stay on the page.
+export function TimeUp({ hold, seatIds }: TimeUpProps) {
   const navigate = useNavigate()
   const createHold = useCreateHold()
   // This component only appears once time has run out, so the dialog starts open.
@@ -38,15 +41,18 @@ export function TimeUp({ hold }: TimeUpProps) {
 
   // A new hold for the same seats. Anyone may have taken them since.
   function holdAgain() {
-    const seatIds = hold.seats.map((seat) => seat.id)
     createHold.mutate(
       { showId, seatIds },
       {
         onSuccess: ({ hold: newHold }) => {
           // Saved so the seat page can offer this hold again after Back.
           saveHoldId(showId, newHold.id)
-          // replace: Back skips this checkout, whose hold has run out.
-          void navigate(`/checkout/${newHold.id}`, { replace: true })
+          // replace: Back skips this checkout, whose hold has run out. The new
+          // checkout keeps the seats for its own "Hold them again" (see CheckoutView).
+          void navigate(`/checkout/${newHold.id}`, {
+            replace: true,
+            state: { heldSeatIds: newHold.seats.map((seat) => seat.id) },
+          })
         },
         onError: (error) => {
           // Seats taken, or the show has started: the seat page shows how things stand now.
@@ -74,10 +80,10 @@ export function TimeUp({ hold }: TimeUpProps) {
     </p>
   )
 
-  // An expired hold lists only the seats it still has. Once someone else has
-  // taken them all, there is nothing to hold again, and only the seat map is
-  // offered.
-  const canHoldAgain = hold.seats.length > 0
+  // Empty only when this checkout opened without the seats in router state (see
+  // CheckoutView) after someone else had taken every seat of the expired hold:
+  // there is nothing to hold again, and only the seat map is offered.
+  const canHoldAgain = seatIds.length > 0
 
   // Shown twice, in the dialog and in the notice. Only one of them can be
   // used at a time: while the dialog is open, the page behind it is inert.

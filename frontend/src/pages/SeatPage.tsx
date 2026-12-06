@@ -247,7 +247,8 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
           }
           // Saved so this page can offer the hold again after Back from checkout.
           saveHoldId(showId, hold.id)
-          void navigate(`/checkout/${hold.id}`)
+          // The checkout keeps the seats for "Hold them again" (see CheckoutView).
+          void navigate(`/checkout/${hold.id}`, { state: { heldSeatIds: hold.seats.map((seat) => seat.id) } })
         },
         // When the API refused, the hook has already asked for a fresh map;
         // it arrives a moment after this runs.

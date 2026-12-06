@@ -1,6 +1,6 @@
 import { TriangleExclamationPoint } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { ApiError } from '../../api/client.ts'
 import { useCreateBooking, useReleaseHold } from '../../api/queries.ts'
@@ -26,6 +26,7 @@ type CheckoutViewProps = {
 // the right whatever comes next: the form, the time's-up notice, or why the
 // booking can no longer be made.
 export function CheckoutView({ hold, receivedAt }: CheckoutViewProps) {
+  const location = useLocation()
   const navigate = useNavigate()
   const createBooking = useCreateBooking()
   const releaseHold = useReleaseHold()
@@ -36,6 +37,12 @@ export function CheckoutView({ hold, receivedAt }: CheckoutViewProps) {
   // A failure worth trying again (no connection, a server error), shown in the form.
   const [formError, setFormError] = useState<string | null>(null)
   const refusalTitleRef = useRef<HTMLHeadingElement>(null)
+  // The seats the hold was made for, kept from when this view opened. Once the
+  // hold has run out, the API lists only the seats nobody has taken since, and
+  // a fresh copy arrives when the tab is shown again or the page reloads. So
+  // "Hold them again" asks for these: the API then names any seat that was
+  // taken, instead of the new hold leaving it out without a word.
+  const [heldSeatIds] = useState(() => heldSeatIdsFrom(location.state) ?? hold.seats.map((seat) => seat.id))
 
   const showId = hold.show.id
   const showStarted = hold.show.started || refusal?.code === 'SHOW_STARTED'
@@ -137,7 +144,7 @@ export function CheckoutView({ hold, receivedAt }: CheckoutViewProps) {
       />
     )
   } else if (timeUp) {
-    nextStep = <TimeUp hold={hold} />
+    nextStep = <TimeUp hold={hold} seatIds={heldSeatIds} />
   } else {
     nextStep = (
       <CheckoutForm
@@ -156,6 +163,20 @@ export function CheckoutView({ hold, receivedAt }: CheckoutViewProps) {
       {nextStep}
     </div>
   )
+}
+
+// The pages that open this checkout (the seat page after a hold, "Hold them
+// again", and "Continue to checkout" on the seat page's banner) pass router
+// state { heldSeatIds: number[] }. The browser keeps it in this history entry,
+// also across a reload. It comes from the browser's history, so its shape is
+// checked rather than trusted. null when there is none (an address typed in,
+// or opened in a new tab): the hold as this view first loaded it stands in.
+function heldSeatIdsFrom(routerState: unknown): number[] | null {
+  if (typeof routerState !== 'object' || routerState === null || !('heldSeatIds' in routerState)) {
+    return null
+  }
+  const ids: unknown[] | null = Array.isArray(routerState.heldSeatIds) ? routerState.heldSeatIds : null
+  return ids !== null && ids.every((id): id is number => typeof id === 'number') ? ids : null
 }
 
 // Why this hold can no longer be confirmed, or null while it still can.
