@@ -144,7 +144,10 @@ function SeatSelection({ showId, seatMap, refreshError, onRetry }: SeatSelection
   // The seats of the hold this tab saved for the show, while it runs (after the
   // browser's Back button on the checkout page, for example). The live-hold
   // banner asks for the same hold, so this is no extra request. The map labels
-  // these seats "held by you" instead of "held by another customer".
+  // these seats "held by you" instead of "held by another customer". The hold
+  // is asked for again only when this page opens or the tab is shown again, not
+  // when it is released or runs out. Until then, if someone else holds those
+  // seats, the map still calls them "held by you" (a known gap, DECISIONS E13).
   const [savedHoldId] = useState(() => getSavedHoldId(showId))
   const savedHold = useHold(savedHoldId).data?.hold
   const ownHeldSeatIds = savedHold?.status === 'active' ? savedHold.seats.map((seat) => seat.id) : []
