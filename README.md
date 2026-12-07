@@ -291,7 +291,9 @@ In `.env`, set for example `FRONTEND_PORT=3000` and `BACKEND_PORT=9090`, then ru
 
 **The backend keeps logging `database is not answering yet` after `POSTGRES_USER`, `POSTGRES_PASSWORD` or `POSTGRES_DB` was changed.** PostgreSQL keeps the values it was first created with. Put the old values back, or delete the data with `docker compose down -v` and start again.
 
-**Some days say "No shows on this day." and some demo bookings are under Past.** The demo week starts on the day the database was first created. [Reset the data](#reset-the-data) to get a week that starts today.
+**Some days say "No shows on this day." and some demo bookings are under Past.** The demo week starts on the day the database was first created; about a week after that, every theatre says "No upcoming shows". [Reset the data](#reset-the-data) to get a week that starts today.
+
+**The examples under [Try the demo data](#try-the-demo-data) are missing: no "Sold out" show, no "Filling fast" show, no bookings for `9876543210`.** The demo bookings are made once, right after the demo data. If the first start was stopped after `demo data seeded` and before `demo bookings made`, later starts skip the seed because the theatres are already there. [Reset the data](#reset-the-data).
 
 **To see what the API is doing,** run `docker compose logs -f backend`. It prints a `request` line for every request (method, path, status, duration) and the cause of every 500 (`request failed`, or `handler panicked` when a handler panics).
 
