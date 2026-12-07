@@ -2,7 +2,17 @@
 
 ## (a) Questions I had and the assumptions I made
 
-<!-- written by the author -->
+I replied to the assignment email to confirm I was taking the task, but I did not send any clarifying questions within the 48 hours. I should have. Instead I made the assumptions below and built them so each one is easy to change.
+
+- **Show length:** the brief gives no duration, and one screen means two shows can't overlap. Every show gets an end time (150 minutes by default, 30–300 when an admin creates it). The app refuses an overlapping show after locking the theatre's row, and a database constraint is the backstop.
+- **Booking goes through a hold:** "Hold seats and continue" holds the seats for 5 minutes, and "Confirm booking" turns the hold into a booking. Other users see held seats as unavailable. A hold that runs out frees the seats on its own, without a background job.
+- **Maximum 10 seats per booking**, configurable.
+- **Cancelling:** the whole booking only, and only until the show starts.
+- **No login:** "My bookings" looks up bookings by phone number, as the brief suggests. Cancelling needs the booking reference and the same phone number; a wrong phone gets the same answer as an unknown reference.
+- **Phone numbers:** Indian 10-digit mobiles. `+91 98765 43210`, `098765…` and similar are normalised to `9876543210`.
+- **Time zone:** times are shown and entered in IST and stored in UTC.
+- **Seat map:** while its tab is visible, it refreshes every 4 seconds. The server re-checks every seat on each request, so an out-of-date map can't cause a double booking.
+- **Shows** can't be edited or deleted. Theatres and their layouts come from seed data.
 
 ## (b) My database schema and why I chose it
 
@@ -244,8 +254,28 @@ These rows rest on the locking described in (b). Besides the tests named in each
 
 ## (d) What is incomplete, known bugs, and what I would do with more time
 
-<!-- written by the author -->
+- **Polling instead of live updates.** The seat map refreshes every 4 seconds while its tab is visible; other pages update when they are opened. With more time I'd push updates with Server-Sent Events.
+- **A phone number is enough to see and cancel its bookings.** Without login, the lookup by phone returns each booking with its reference, and cancelling needs only the reference and that phone. Next step: a one-time code sent to the phone.
+- **Phone numbers in the web server log.** "My bookings" sends the phone in the URL (`?phone=`), so nginx's access log stores it. The API's own log doesn't. Next step: send it in a POST body.
+- **No limit per user.** One person can keep holding seats without booking. Next step: rate limiting.
+- **A very fast double click on "Hold seats and continue".** Two clicks a few milliseconds apart send two hold requests. The first creates a hold that the page loses track of; the second is refused because those seats are now held. The user is then told someone else is checking out their own seats, and the seats stay blocked until that hold runs out after 5 minutes. Next step: ignore further clicks immediately in the click handler (the button is deliberately not disabled, so keyboard focus stays on it), and an idempotency key on hold requests, which would also cover a lost response.
+- **nginx keeps the backend's address from start-up.** If only the backend container is recreated and gets a new address, the page says the server can't be reached until `docker compose restart frontend`. This is in the README.
+- **Testing gaps:** there are no frontend or browser tests in the repository; the browser checks were scripts and an AI-driven pass in Chrome, run during development. Not tested in Safari, Firefox, on a real phone or with a screen reader.
+- **Smaller limits:** whole-booking cancellation only, "My bookings" shows the latest 50, Indian phone numbers and IST only.
 
 ## (e) How I used AI, including at least one thing the AI got wrong that I fixed
 
-<!-- written by the author -->
+I used AI heavily and openly, and I take responsibility for everything submitted.
+
+- **Claude** researched how booking sites (BookMyShow, District, Justickets) present showtimes and seat maps, and ways to prevent double booking in PostgreSQL. It proposed the design: the schema, the SQL for every booking step and the edge-case list. I approved that design and the rules for the build: simple code I can explain, a fixed lock order, small commits, nothing out of scope. The design was checked against a real PostgreSQL server with concurrency tests before any code was written.
+- **Claude Code** built the app in phases, each on its own branch, with several agents working on separate files at the same time. It ran the tests, the API smoke script, browser checks and a final audit by independent reviewer agents. I reviewed and approved Phase 0 before it was merged. For Phases 1–7 I let it run and land each phase without stopping for my review, to meet the deadline, and followed its progress reports. I decided a number of open points along the way, for example keeping the nginx setup as it is, the show timetable, and fixing (rather than only documenting) that a repeated confirm returned the full phone number.
+- **What I checked myself:** I ran the finished app locally and used it, and the demo video shows two windows trying to book the same seats.
+- **Who wrote this file:** Claude Code wrote sections (b) and (c). Claude drafted (a), (d) and (e) from my answers; I corrected them, and an AI fact-check against the project's records showed me what to fix.
+
+Things the AI got wrong. The first four were caught by the AI itself, through its tests, its reviews or while writing its own log, not by me:
+
+1. **A deadlock under concurrent admin requests (design stage).** The first design relied only on a database constraint to stop overlapping shows. A test with 16 simultaneous "create show" requests got "deadlock detected" errors in 45 of about 4,000 attempts. The data stayed correct, but the error was wrong. Fix: lock the theatre row first, so admins scheduling the same theatre go one at a time.
+2. **The seat map didn't admit the server was down.** With the backend stopped, the page kept saying "Live · updated just now" and showed no error for about fifteen seconds or more. Fix: no silent retries on the seat-map refresh, and a 10-second time limit on every request.
+3. **The browser Back button showed my own seats as "just taken".** After "Change seats", holding again and pressing Back, the page re-selected the seats I was holding and warned they had been taken. Fix: the pre-selected seats are used only once.
+4. **A "fix" that made a correct comment wrong.** A reviewer agent said a comment about the 2-minute connection limit was untrue. The AI checked the low-level connection code the reviewer pointed to, agreed, and changed the comment. But the app connects through the connection pool, which does set that limit, so the original comment was right and was restored. Lesson: check the code the app actually uses.
+5. **The one I decided to fix: a repeated confirm returned the full phone number.** The AI built it so that confirming the same hold a second time returned the first booker's full phone number to anyone with the hold id. Its final audit found it, and I decided it had to be fixed, not just documented: the repeat answer now masks the phone, like the ticket page does. I did not catch any of these mistakes myself; next time I would review each phase before it is merged.
